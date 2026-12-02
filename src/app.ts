@@ -23,10 +23,10 @@ export function createApp(options: {
   db: DbClient;
   config: AppConfig;
   now?: () => Date;
+  oauthFetch?: typeof fetch;
 }): AppInstance {
-  const { db, config, now } = options;
+  const { db, config, now, oauthFetch } = options;
   const app = express();
-  const isProd = config.nodeEnv === 'production';
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '256kb' }));
@@ -75,7 +75,7 @@ export function createApp(options: {
     }
   });
 
-  app.use('/api/auth', createAuthRouter(authService, authMiddleware, isProd));
+  app.use('/api/auth', createAuthRouter(authService, authMiddleware, config, oauthFetch));
   app.use('/api/events', authMiddleware, createEventRouter(bookingService));
   app.use('/api/holds', authMiddleware, createHoldRouter(bookingService));
   app.use('/api/bookings', authMiddleware, createBookingRouter(bookingService));

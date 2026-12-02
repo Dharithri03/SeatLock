@@ -3,6 +3,8 @@ import { hashPassword, signToken, verifyPassword } from '../auth/crypto';
 import type { DbClient, UserRow } from '../db';
 import { AppError } from '../errors';
 
+export type OAuthProvider = 'google' | 'github';
+
 export interface PublicUser {
   id: string;
   name: string;
@@ -83,6 +85,61 @@ export class AuthService {
     }
 
     const user = toPublicUser(row);
+    const token = signToken(user, this.authSecret);
+    return { user, token };
+  }
+
+  async loginOrCreateOAuthUser(input: {
+    provider: OAuthProvider;
+    providerUserId: string;
+    email: string;
+    name: string;
+  }): Promise<{ user: PublicUser; token: string }> {
+    const email = input.email.trim().toLowerCase();
+    const cleanName = input.name.trim().slice(0, 80) || email.split('@')[0] || 'SeatSync User';
+    const nowIso = new Date().toISOString();
+
+    const user = await this.db.withTransaction(async (tx) => {
+      const linked = await tx.queryOne<{ user_id: string }>(
+        'SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?',
+        [input.provider, input.providerUserId],
+      );
+
+      if (linked) {
+        const existingUser = await tx.queryOne<UserRow>('SELECT * FROM users WHERE id = ?', [
+          linked.user_id,
+        ]);
+        if (existingUser) {
+          return toPublicUser(existingUser);
+        }
+      }
+
+      let userRow = await tx.queryOne<UserRow>('SELECT * FROM users WHERE email = ?', [email]);
+      if (!userRow) {
+        const newUserId = crypto.randomUUID();
+        // Sentinel non-matchable password hash so OAuth-only accounts cannot be brute-forced via password login.
+        await tx.execute(
+          'INSERT INTO users (id, name, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
+          [newUserId, cleanName, email, '!oauth-only!', nowIso],
+        );
+        userRow = {
+          id: newUserId,
+          name: cleanName,
+          email,
+          password_hash: '!oauth-only!',
+          created_at: nowIso,
+        };
+      }
+
+      await tx.execute(
+        `INSERT INTO oauth_accounts (id, user_id, provider, provider_user_id, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [crypto.randomUUID(), userRow.id, input.provider, input.providerUserId, nowIso],
+      );
+
+      return toPublicUser(userRow);
+    });
+
     const token = signToken(user, this.authSecret);
     return { user, token };
   }

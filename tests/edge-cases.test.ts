@@ -18,13 +18,13 @@ describe('Migrations, Edge Cases & DB Constraint Integrity', () => {
     const db = new SqliteDb(':memory:');
     try {
       const firstRun = await runMigrations(db);
-      assert.deepEqual(firstRun, ['001_initial_schema.sql']);
+      assert.deepEqual(firstRun, ['001_initial_schema.sql', '002_oauth_accounts.sql']);
 
       const secondRun = await runMigrations(db);
       assert.deepEqual(secondRun, []);
 
-      const rows = await db.query<{ version: string }>('SELECT version FROM schema_migrations');
-      assert.deepEqual(rows.map((r) => r.version), ['001_initial_schema.sql']);
+      const rows = await db.query<{ version: string }>('SELECT version FROM schema_migrations ORDER BY version');
+      assert.deepEqual(rows.map((r) => r.version), ['001_initial_schema.sql', '002_oauth_accounts.sql']);
     } finally {
       await db.close();
     }

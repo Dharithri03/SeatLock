@@ -1105,6 +1105,22 @@ label textarea:focus {
   color: #9ca3af;
 }
 
+.oauth-notice {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin-bottom: 14px;
+}
+
+.oauth-notice code {
+  color: #bef227;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
