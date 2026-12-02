@@ -6,6 +6,8 @@ const state = {
   holdTtlSeconds: 120,
   clockOffsetMs: 0,
   activeTab: 'events',
+  loggedOutView: 'landing',
+  previewSeconds: 96,
   quantities: {},
   idempotencyKeys: loadStoredKeys(),
 };
@@ -183,6 +185,24 @@ function setAuthMode(mode) {
   document.getElementById('signup-box').classList.toggle('hidden', isLogin);
 }
 
+function showLoggedOutView(view, pushUrl = true) {
+  state.loggedOutView = view;
+  document.getElementById('dashboard-screen').classList.add('hidden');
+  document.getElementById('landing-screen').classList.toggle('hidden', view !== 'landing');
+  document.getElementById('auth-screen').classList.toggle('hidden', view === 'landing');
+
+  if (view === 'login' || view === 'signup') {
+    setAuthMode(view);
+  }
+
+  if (pushUrl) {
+    const target = view === 'login' ? '/login' : view === 'signup' ? '/signup' : '/';
+    if (window.location.pathname !== target) {
+      history.pushState({ view }, '', target);
+    }
+  }
+}
+
 function setTab(tab) {
   state.activeTab = tab;
   document.querySelectorAll('.side-nav-btn').forEach((btn) => {
@@ -194,14 +214,17 @@ function setTab(tab) {
 
 function renderScreen() {
   const signedIn = Boolean(state.user);
-  document.getElementById('auth-screen').classList.toggle('hidden', signedIn);
   document.getElementById('dashboard-screen').classList.toggle('hidden', !signedIn);
 
   if (signedIn) {
+    document.getElementById('landing-screen').classList.add('hidden');
+    document.getElementById('auth-screen').classList.add('hidden');
     document.getElementById('sidebar-avatar').textContent = getEmailInitials(state.user.email);
     const emailEl = document.getElementById('sidebar-email');
     emailEl.textContent = state.user.email;
     emailEl.title = state.user.email;
+  } else {
+    showLoggedOutView(state.loggedOutView, false);
   }
 }
 
@@ -490,14 +513,33 @@ async function handleConfirmHold(holdId, explicitKey) {
 }
 
 function wireEvents() {
+  document.getElementById('lp-login-btn').addEventListener('click', () => showLoggedOutView('login'));
+  document.getElementById('lp-hero-login').addEventListener('click', () => showLoggedOutView('login'));
+  document.getElementById('lp-signup-btn').addEventListener('click', () => showLoggedOutView('signup'));
+  document.getElementById('lp-hero-signup').addEventListener('click', () => showLoggedOutView('signup'));
+  document.getElementById('lp-organiser-cta').addEventListener('click', () => showLoggedOutView('signup'));
+  document.getElementById('lp-preview-hold-btn').addEventListener('click', () => showLoggedOutView('signup'));
+
+  document.getElementById('lp-step-dec').addEventListener('click', () => {
+    const inp = document.getElementById('lp-step-val');
+    inp.value = String(Math.max(1, Number(inp.value) - 1));
+  });
+  document.getElementById('lp-step-inc').addEventListener('click', () => {
+    const inp = document.getElementById('lp-step-val');
+    inp.value = String(Math.min(4, Number(inp.value) + 1));
+  });
+
+  document.getElementById('auth-home-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    showLoggedOutView('landing');
+  });
+
   document.getElementById('to-signup-btn').addEventListener('click', () => {
-    setAuthMode('signup');
-    history.replaceState({}, '', '/signup');
+    showLoggedOutView('signup');
   });
 
   document.getElementById('to-login-btn').addEventListener('click', () => {
-    setAuthMode('login');
-    history.replaceState({}, '', '/login');
+    showLoggedOutView('login');
   });
 
   document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -553,8 +595,9 @@ function wireEvents() {
     state.events = [];
     state.holds = [];
     state.bookings = [];
+    state.loggedOutView = 'landing';
     renderScreen();
-    setAuthMode('login');
+    history.replaceState({}, '', '/');
   });
 
   document.querySelectorAll('.side-nav-btn').forEach((btn) => {
@@ -646,9 +689,24 @@ function wireEvents() {
     }
   });
 
-  // Smooth 1s countdown rings using server clock
+  // Smooth 1s countdown rings using server clock (plus landing preview ring)
   setInterval(() => {
-    if (!state.user) return;
+    if (!state.user) {
+      if (state.loggedOutView === 'landing') {
+        state.previewSeconds = state.previewSeconds > 1 ? state.previewSeconds - 1 : 96;
+        const m = Math.floor(state.previewSeconds / 60);
+        const s = state.previewSeconds % 60;
+        const tEl = document.getElementById('lp-ring-time');
+        const cEl = document.getElementById('lp-ring-progress');
+        if (tEl) tEl.textContent = `${m}:${String(s).padStart(2, '0')}`;
+        if (cEl) {
+          const circ = 2 * Math.PI * 20;
+          const ratio = state.previewSeconds / 120;
+          cEl.setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
+        }
+      }
+      return;
+    }
     let expiredJustNow = false;
 
     const smallCirc = 2 * Math.PI * 10;
@@ -691,6 +749,17 @@ function wireEvents() {
       refreshAllData().catch(() => {});
     }
   }, 3000);
+  window.addEventListener('popstate', () => {
+    if (state.user) return;
+    const p = window.location.pathname;
+    if (p === '/login') {
+      showLoggedOutView('login', false);
+    } else if (p === '/signup') {
+      showLoggedOutView('signup', false);
+    } else {
+      showLoggedOutView('landing', false);
+    }
+  });
 }
 
 async function bootstrap() {
@@ -702,12 +771,19 @@ async function bootstrap() {
     state.user = null;
   }
 
-  renderScreen();
   if (state.user) {
+    renderScreen();
     setTab('events');
     await refreshAllData();
   } else {
-    setAuthMode(window.location.pathname === '/signup' ? 'signup' : 'login');
+    const p = window.location.pathname;
+    if (p === '/login') {
+      showLoggedOutView('login', false);
+    } else if (p === '/signup') {
+      showLoggedOutView('signup', false);
+    } else {
+      showLoggedOutView('landing', false);
+    }
   }
 }
 

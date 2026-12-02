@@ -9,12 +9,261 @@
 <body>
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- AUTH SPLIT SCREEN (Logged Out) -->
-  <div id="auth-screen" class="auth-screen">
+  <!-- LANDING PAGE (Logged Out at /) -->
+  <div id="landing-screen" class="landing-screen">
+    <header class="lp-navbar">
+      <div class="lp-nav-inner">
+        <a href="/" class="brand">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+              <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
+              <circle cx="12" cy="12" r="2"/>
+            </svg>
+          </span>
+          <span class="brand-text">SeatLock</span>
+        </a>
+
+        <nav class="lp-nav-links" aria-label="Landing sections">
+          <a href="#how-it-works">How it works</a>
+          <a href="#guarantees">Guarantees</a>
+          <a href="#for-organisers">For organisers</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="lp-nav-actions">
+          <button id="lp-login-btn" class="lp-btn-ghost" type="button">Log in</button>
+          <button id="lp-signup-btn" class="lp-btn-primary" type="button">Get started</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="lp-hero">
+        <div class="lp-hero-glow" aria-hidden="true"></div>
+
+        <div class="lp-hero-grid">
+          <div class="lp-hero-left">
+            <div class="lp-badge-pill">
+              <span class="lp-live-tag">Live</span>
+              <span>Concerts &middot; buses &middot; workshops</span>
+            </div>
+
+            <h1 class="lp-headline">
+              The last seat goes<br />
+              to <span class="grad-text">one person.</span><br />
+              Not two.
+            </h1>
+
+            <p class="lp-sub">
+              SeatLock hands out exactly the seats that exist &mdash; even when a thousand people click at once. Hold your seats for two minutes, then confirm.
+            </p>
+
+            <div class="lp-cta-row">
+              <button id="lp-hero-signup" class="lp-cta-primary" type="button">Create a free account &rarr;</button>
+              <button id="lp-hero-login" class="lp-cta-secondary" type="button">I have an account</button>
+            </div>
+
+            <div class="lp-kpis">
+              <div>
+                <div class="lp-kpi-num">0</div>
+                <div class="lp-kpi-lbl">seats oversold in stress tests</div>
+              </div>
+              <div>
+                <div class="lp-kpi-num">2 min</div>
+                <div class="lp-kpi-lbl">to confirm a hold</div>
+              </div>
+              <div>
+                <div class="lp-kpi-num">1</div>
+                <div class="lp-kpi-lbl">booking per confirm, even on retry</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Preview Mockup Card -->
+          <div class="lp-hero-right">
+            <div class="lp-preview-wrap">
+              <div class="lp-float-top">
+                <span class="live-dot"></span>
+                <span>Availability refreshes every 3s</span>
+              </div>
+
+              <article class="event-card lp-preview-card">
+                <div class="event-banner grad-3">
+                  <span class="banner-pill pill-low">Only 4 left</span>
+                  <span class="banner-mono" aria-hidden="true">SA</span>
+                </div>
+                <div class="event-body">
+                  <div>
+                    <h3 class="event-title">Sunburn Arena &mdash; Hyderabad</h3>
+                    <div class="event-meta">800 seats</div>
+                  </div>
+
+                  <div class="event-stats-box">
+                    <div>
+                      <div class="es-val es-booked">759</div>
+                      <div class="es-lbl">Booked</div>
+                    </div>
+                    <div>
+                      <div class="es-val es-hold">37</div>
+                      <div class="es-lbl">On hold</div>
+                    </div>
+                    <div>
+                      <div class="es-val es-avail">4</div>
+                      <div class="es-lbl">Available</div>
+                    </div>
+                  </div>
+
+                  <div class="dual-bar">
+                    <div class="bar-booked" style="width: 94.88%"></div>
+                    <div class="bar-hold" style="width: 4.62%"></div>
+                  </div>
+
+                  <div class="hold-controls">
+                    <div class="stepper">
+                      <button id="lp-step-dec" class="step-btn" type="button">&minus;</button>
+                      <input id="lp-step-val" class="step-input" type="number" value="2" min="1" max="4" readonly aria-label="Preview seats" />
+                      <button id="lp-step-inc" class="step-btn" type="button">+</button>
+                    </div>
+                    <button id="lp-preview-hold-btn" class="btn-hold-seats" type="button">Hold seats</button>
+                  </div>
+                </div>
+              </article>
+
+              <div class="lp-float-hold">
+                <div class="lp-ring-wrap">
+                  <svg class="lp-ring-svg" width="48" height="48" viewBox="0 0 48 48">
+                    <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3.5"/>
+                    <circle id="lp-ring-progress" cx="24" cy="24" r="20" fill="none" stroke="#eab308" stroke-width="3.5"
+                      stroke-dasharray="125.66" stroke-dashoffset="25.13" stroke-linecap="round"/>
+                  </svg>
+                  <span id="lp-ring-time" class="lp-ring-time">1:36</span>
+                </div>
+                <div>
+                  <div class="lp-float-title">2 seats held for you</div>
+                  <div class="lp-float-sub">Confirm before the ring runs out, or they go back.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works -->
+      <section id="how-it-works" class="lp-section">
+        <div class="lp-section-inner">
+          <div class="lp-eyebrow">HOW IT WORKS</div>
+          <h2 class="lp-section-title">Three steps from rush click to confirmed ticket</h2>
+          <div class="lp-grid-3">
+            <div class="lp-feature-card">
+              <div class="lp-step-num">01</div>
+              <h3>Hold seats for 2 minutes</h3>
+              <p>A single atomic database update decrements remaining seats only if enough exist. No race conditions, no double-selling.</p>
+            </div>
+            <div class="lp-feature-card">
+              <div class="lp-step-num">02</div>
+              <h3>Confirm safely on any network</h3>
+              <p>Every confirmation carries an idempotency key. Retries or double-clicks return the exact same booking without charging twice.</p>
+            </div>
+            <div class="lp-feature-card">
+              <div class="lp-step-num">03</div>
+              <h3>Auto-release when time runs out</h3>
+              <p>If a hold isn’t confirmed within its TTL, both lazy expiry and our background sweeper return those seats to inventory.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Guarantees -->
+      <section id="guarantees" class="lp-section">
+        <div class="lp-section-inner">
+          <div class="lp-eyebrow">DATABASE GUARANTEES</div>
+          <h2 class="lp-section-title">Hard invariants enforced in SQL, not wishful thinking</h2>
+          <div class="lp-grid-5">
+            <div class="lp-g-card">
+              <span class="lp-g-code">G1</span>
+              <h3>No oversell</h3>
+              <p>Row locks &amp; conditional <code>UPDATE ... WHERE remaining_seats &gt;= n</code> plus table <code>CHECK</code> constraints.</p>
+            </div>
+            <div class="lp-g-card">
+              <span class="lp-g-code">G2</span>
+              <h3>Self-releasing holds</h3>
+              <p>Expired holds transition atomically inside the event lock so seats return once and never double-credit.</p>
+            </div>
+            <div class="lp-g-card">
+              <span class="lp-g-code">G3</span>
+              <h3>Idempotent confirm</h3>
+              <p>Unique constraints on <code>(user_id, idempotency_key)</code> and <code>hold_id</code> ensure one booking per confirm.</p>
+            </div>
+            <div class="lp-g-card">
+              <span class="lp-g-code">G4</span>
+              <h3>Owners only</h3>
+              <p>Every confirm and cancel verifies ownership server-side inside the transaction, rejecting others with <code>403</code>.</p>
+            </div>
+            <div class="lp-g-card">
+              <span class="lp-g-code">G5</span>
+              <h3>Books reconcile</h3>
+              <p><code>available = capacity &minus; active_holds &minus; confirmed_bookings</code> holds strictly at every step.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- For Organisers -->
+      <section id="for-organisers" class="lp-section">
+        <div class="lp-section-inner">
+          <div class="lp-organiser-banner">
+            <div>
+              <div class="lp-eyebrow">FOR ORGANISERS</div>
+              <h2 class="lp-section-title">Launch an event in seconds</h2>
+              <p class="lp-sub-compact">
+                Give your concert, bus, or workshop a name and an exact seat count. Watch bookings, active holds, and remaining seats update live every 3 seconds.
+              </p>
+            </div>
+            <button id="lp-organiser-cta" class="lp-cta-primary" type="button">Create an event &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="lp-section">
+        <div class="lp-section-inner">
+          <div class="lp-eyebrow">FAQ</div>
+          <h2 class="lp-section-title">Common questions</h2>
+          <div class="lp-grid-2">
+            <div class="lp-feature-card">
+              <h3>What happens if two users click Hold on the last seat?</h3>
+              <p>The database locks the event row and evaluates <code>remaining_seats &gt;= quantity</code> atomically. Exactly one request succeeds; the second gets a clean <code>409 Conflict</code>.</p>
+            </div>
+            <div class="lp-feature-card">
+              <h3>What if my connection drops mid-confirm?</h3>
+              <p>Your browser preserves the hold’s <code>Idempotency-Key</code>. Retrying returns your original confirmed booking instead of creating a duplicate.</p>
+            </div>
+            <div class="lp-feature-card">
+              <h3>How long do holds stay reserved?</h3>
+              <p>2 minutes by default, counted against the server clock. Cancelling early or letting the timer finish immediately frees the seats.</p>
+            </div>
+            <div class="lp-feature-card">
+              <h3>Can anyone cancel or confirm my hold?</h3>
+              <p>No. SeatLock validates JWT session identity server-side on every hold and booking mutation.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="lp-footer">
+      <span>SeatLock &mdash; Atomic limited-capacity reservations</span>
+      <span>Every seat counted. Never one more.</span>
+    </footer>
+  </div>
+
+  <!-- AUTH SPLIT SCREEN -->
+  <div id="auth-screen" class="auth-screen hidden">
     <div class="auth-left">
       <div class="auth-glow" aria-hidden="true"></div>
 
-      <div class="brand">
+      <a href="/" id="auth-home-link" class="brand auth-brand-link">
         <span class="brand-badge" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
             <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
@@ -22,7 +271,7 @@
           </svg>
         </span>
         <span class="brand-text">SeatLock</span>
-      </div>
+      </a>
 
       <div class="auth-copy">
         <h1 class="auth-headline">
@@ -129,7 +378,6 @@
 
   <!-- AUTHENTICATED DASHBOARD -->
   <div id="dashboard-screen" class="dashboard-shell hidden">
-    <!-- Left Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-top">
         <div class="brand">
@@ -144,13 +392,15 @@
 
         <nav class="side-nav" aria-label="Dashboard navigation">
           <button class="side-nav-btn active" data-tab="events" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
-              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
-              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
-              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
-            </svg>
-            <span>Events</span>
+            <span class="side-nav-label">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+              <span>Events</span>
+            </span>
           </button>
 
           <button class="side-nav-btn" data-tab="my-bookings" type="button">
@@ -182,9 +432,7 @@
       </div>
     </aside>
 
-    <!-- Main Workspace -->
     <main class="main-panel">
-      <!-- EVENTS TAB -->
       <section id="tab-events" class="tab-section">
         <header class="panel-header">
           <div class="panel-title-row">
@@ -197,7 +445,6 @@
           <button id="toggle-create-btn" class="btn-create-event" type="button">+ Create event</button>
         </header>
 
-        <!-- 4 KPI Stat Cards -->
         <div class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-label">Seats available now</div>
@@ -217,7 +464,6 @@
           </div>
         </div>
 
-        <!-- Inline New Event Drawer -->
         <section id="new-event-drawer" class="new-event-card hidden">
           <div class="new-event-title">New event</div>
           <form id="create-event-form" class="new-event-form">
@@ -233,7 +479,6 @@
           </form>
         </section>
 
-        <!-- Active Holds Quick Bar (if user has any active holds) -->
         <section id="active-holds-strip" class="active-holds-strip hidden">
           <div class="strip-head">
             <span>Your active holds</span>
@@ -242,7 +487,6 @@
           <div id="active-holds-cards" class="active-holds-row"></div>
         </section>
 
-        <!-- All Events Grid -->
         <div class="section-subhead">
           <h2>All events</h2>
           <span id="hold-ttl-note" class="muted">Holds last 2 minutes</span>
@@ -251,7 +495,6 @@
         <div id="events-grid" class="events-grid"></div>
       </section>
 
-      <!-- MY BOOKINGS TAB -->
       <section id="tab-my-bookings" class="tab-section hidden">
         <header class="panel-header">
           <div class="panel-title-row">
