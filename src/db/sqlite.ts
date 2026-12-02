@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { SCHEMA_STATEMENTS } from './schema';
+import { runMigrations } from './migrator';
 import type { DbClient, DbExecutor, EventRow } from './types';
 
 function toSqliteParams(params: unknown[]): SQLInputValue[] {
@@ -36,9 +36,7 @@ export class SqliteDb implements DbClient {
   }
 
   async init(): Promise<void> {
-    for (const stmt of SCHEMA_STATEMENTS) {
-      this.db.exec(stmt);
-    }
+    await runMigrations(this);
   }
 
   async close(): Promise<void> {

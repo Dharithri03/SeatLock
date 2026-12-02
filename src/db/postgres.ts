@@ -1,5 +1,5 @@
 import { Pool, type PoolClient } from 'pg';
-import { SCHEMA_STATEMENTS } from './schema';
+import { runMigrations } from './migrator';
 import type { DbClient, DbExecutor, EventRow } from './types';
 
 /**
@@ -72,14 +72,7 @@ export class PostgresDb implements DbClient {
   }
 
   async init(): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      for (const stmt of SCHEMA_STATEMENTS) {
-        await client.query(stmt);
-      }
-    } finally {
-      client.release();
-    }
+    await runMigrations(this);
   }
 
   async close(): Promise<void> {
