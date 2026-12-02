@@ -8,10 +8,10 @@
 </head>
 <body>
   <div class="page-bg">
-    <!-- Top Navigation Bar -->
-    <header class="navbar">
+    <!-- Top Navigation Bar (hidden on full-screen Auth page) -->
+    <header id="main-navbar" class="navbar">
       <div class="nav-inner">
-        <a href="#" id="brand-home" class="brand" aria-label="SeatSync home">
+        <a href="/" id="brand-home" class="brand" aria-label="SeatSync home">
           <span class="brand-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
               <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5v-2Z" fill="#bef227"/>
@@ -35,7 +35,7 @@
 
         <div class="nav-actions">
           <button id="theme-toggle" class="icon-circle-btn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
-            <svg id="theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <circle cx="12" cy="12" r="4"/>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
@@ -142,7 +142,7 @@
         </div>
       </section>
 
-      <!-- Active Holds Drawer (Visible when signed-in user has active holds) -->
+      <!-- Active Holds Drawer -->
       <section id="active-holds-banner" class="holds-drawer hidden">
         <div class="drawer-head">
           <div>
@@ -233,12 +233,208 @@
       </section>
     </main>
 
+    <!-- FULL-SCREEN LOGIN / SIGNUP VIEW -->
+    <main id="view-auth" class="auth-page hidden">
+      <div class="auth-bg" aria-hidden="true">
+        <img src="/images/hero-concert.jpg" alt="" class="auth-bg-img" />
+        <div class="auth-bg-vignette"></div>
+        <svg class="auth-waves" viewBox="0 0 1440 800" preserveAspectRatio="none">
+          <path d="M-40,260 C240,560 520,580 860,440 C1140,320 1300,260 1500,120" fill="none" stroke="rgba(190,242,39,0.55)" stroke-width="2.2"/>
+          <path d="M-40,620 C160,530 300,590 480,690 C700,810 1120,620 1500,660" fill="none" stroke="rgba(147,51,234,0.45)" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <header class="auth-topbar">
+        <a href="/" id="auth-brand-home" class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5v-2Z" fill="#bef227"/>
+              <path d="M9.5 9v6M14.5 9v6" stroke="#0b0d12" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.5"/>
+            </svg>
+          </span>
+          <span class="brand-name">SeatSync</span>
+        </a>
+
+        <button id="back-to-home-btn" class="btn btn-outline-pill" type="button">
+          &larr; Back to Home
+        </button>
+      </header>
+
+      <div class="auth-stage">
+        <!-- Left Story / Value Props -->
+        <section class="auth-left">
+          <div class="eyebrow-row">
+            <span>THE LAST SEAT EXPERIENCE</span>
+            <span class="eyebrow-line"></span>
+          </div>
+
+          <h1 id="auth-hero-heading" class="auth-hero-title">
+            Welcome <span class="lime-text">Back!</span>
+          </h1>
+
+          <p id="auth-hero-sub" class="auth-hero-sub">
+            Sign in to continue your journey to unforgettable events.
+          </p>
+
+          <div class="trust-bar">
+            <div class="trust-item">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linejoin="round">
+                <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
+              </svg>
+              <span>Real-Time<br />Availability</span>
+            </div>
+            <div class="trust-item">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 5 6v6c0 4.6 3 8.4 7 9.5 4-1.1 7-4.9 7-9.5V6l-7-3Z"/>
+                <path d="m9.5 12 1.8 1.8 3.4-3.6"/>
+              </svg>
+              <span>Secure<br />Bookings</span>
+            </div>
+            <div class="trust-item">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="9" r="3"/>
+                <path d="M6.5 19c.6-2.7 2.8-4.5 5.5-4.5s4.9 1.8 5.5 4.5"/>
+                <circle cx="6" cy="11" r="2"/>
+                <circle cx="18" cy="11" r="2"/>
+              </svg>
+              <span>Fair &amp; Reliable</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Auth Card -->
+        <section class="auth-right">
+          <div class="auth-glass-card">
+            <div class="auth-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 36 36" width="38" height="38" fill="none">
+                <g transform="rotate(-35 18 18)">
+                  <rect x="6" y="10" width="24" height="15" rx="3.5" fill="#bef227"/>
+                  <circle cx="18" cy="17.5" r="3" fill="#0b0d12"/>
+                </g>
+                <path d="M29 6v4M27 8h4" stroke="#bef227" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <h2 id="auth-card-title" class="auth-card-title">
+              Login to <span class="lime-text">SeatSync</span>
+            </h2>
+            <p id="auth-card-sub" class="auth-card-sub">
+              Enter your credentials to access your account
+            </p>
+
+            <!-- Login Form -->
+            <form id="login-form" class="auth-form">
+              <div class="pill-field">
+                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <path d="m4 7 8 6 8-6"/>
+                </svg>
+                <input id="login-email" type="email" name="email" required placeholder="Email Address" autocomplete="email" />
+              </div>
+
+              <div class="pill-field">
+                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="5" y="11" width="14" height="9" rx="2"/>
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                </svg>
+                <input id="login-password" type="password" name="password" required minlength="6" placeholder="Password" autocomplete="current-password" />
+                <button class="eye-toggle" type="button" data-toggle-pw="login-password" aria-label="Toggle password visibility">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="auth-options-row">
+                <label class="remember-label">
+                  <input id="remember-me" type="checkbox" checked />
+                  <span>Remember me</span>
+                </label>
+                <button id="forgot-pw-btn" class="link-lime" type="button">Forgot password?</button>
+              </div>
+
+              <button type="submit" class="btn btn-lime-pill btn-full auth-submit-btn">
+                Login &rarr;
+              </button>
+            </form>
+
+            <!-- Sign Up Form -->
+            <form id="signup-form" class="auth-form hidden">
+              <div class="pill-field">
+                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/>
+                </svg>
+                <input type="text" name="name" required minlength="2" maxlength="80" placeholder="Full Name" autocomplete="name" />
+              </div>
+
+              <div class="pill-field">
+                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="5" width="18" height="14" rx="2"/>
+                  <path d="m4 7 8 6 8-6"/>
+                </svg>
+                <input type="email" name="email" required placeholder="Email Address" autocomplete="email" />
+              </div>
+
+              <div class="pill-field">
+                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="5" y="11" width="14" height="9" rx="2"/>
+                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                </svg>
+                <input id="signup-password" type="password" name="password" required minlength="6" maxlength="128" placeholder="Password (min 6 characters)" autocomplete="new-password" />
+                <button class="eye-toggle" type="button" data-toggle-pw="signup-password" aria-label="Toggle password visibility">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                  </svg>
+                </button>
+              </div>
+
+              <button type="submit" class="btn btn-lime-pill btn-full auth-submit-btn">
+                Create Account &rarr;
+              </button>
+            </form>
+
+            <div class="or-divider"><span>OR</span></div>
+
+            <div class="social-stack">
+              <button class="social-pill-btn" data-social="Google" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 6.7 2.4 2.4 6.7 2.4 12S6.7 21.6 12 21.6c6.9 0 9.6-4.8 9.6-7.3 0-.5-.1-.9-.1-1.3H12Z"/>
+                  <path fill="#34A853" d="M3.5 7.4l3.2 2.3C7.6 7.8 9.6 6.4 12 6.4c1.9 0 3.1.8 3.9 1.5l2.7-2.6C16.9 3.3 14.7 2.4 12 2.4 8.2 2.4 4.9 4.5 3.5 7.4Z"/>
+                  <path fill="#FBBC05" d="M12 21.6c2.6 0 4.8-.9 6.4-2.4l-3-2.5c-.8.6-1.9 1-3.4 1-3.1 0-5.1-2-5.6-4l-3.2 2.5c1.5 3 4.6 5.4 8.8 5.4Z"/>
+                  <path fill="#4285F4" d="M21.5 13H12v3.9h5.5c-.3 1.4-1.1 2.5-2.2 3.2l3 2.5c1.8-1.7 3.3-4.3 3.3-7.6 0-.7-.1-1.3-.1-2Z"/>
+                </svg>
+                <span>Continue with Google</span>
+              </button>
+              <button class="social-pill-btn" data-social="GitHub" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.56 2.35 1.11 2.92.85.09-.67.35-1.11.64-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.31.1-2.72 0 0 .84-.27 2.75 1.05A9.3 9.3 0 0 1 12 6.8c.85 0 1.7.12 2.5.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z"/>
+                </svg>
+                <span>Continue with GitHub</span>
+              </button>
+            </div>
+
+            <div class="auth-switch-foot">
+              <span id="auth-switch-text">Don’t have an account?</span>
+              <button id="auth-switch-btn" class="link-lime" type="button">Sign up</button>
+            </div>
+          </div>
+
+          <div class="auth-handwritten" aria-hidden="true">
+            See you<br />at the event!
+          </div>
+        </section>
+      </div>
+    </main>
+
     <!-- ORGANISE / CREATE EVENT VIEW -->
     <main id="view-organise" class="subpage hidden">
       <div class="subpage-head">
         <div>
           <h2>Organise an Event</h2>
-          <p class="muted">Publish a limited-capacity event. SeatLock prevents overselling at the database layer.</p>
+          <p class="muted">Publish a limited-capacity event. SeatSync prevents overselling at the database layer.</p>
         </div>
         <button class="btn btn-outline-pill btn-sm" data-nav="events" type="button">&larr; Back to Events</button>
       </div>
@@ -296,50 +492,6 @@
         </section>
       </div>
     </main>
-
-    <!-- AUTH MODAL -->
-    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-      <div class="modal-card">
-        <button id="close-auth-modal" class="modal-close" type="button" aria-label="Close">&times;</button>
-
-        <div class="tabs">
-          <button id="tab-login" class="tab-btn active" type="button">Login</button>
-          <button id="tab-signup" class="tab-btn" type="button">Sign Up</button>
-        </div>
-
-        <form id="login-form" class="form">
-          <h2 id="auth-modal-title">Welcome back</h2>
-          <p class="muted">Sign in to hold seats, confirm bookings, or organise events.</p>
-          <label>
-            Email
-            <input type="email" name="email" required placeholder="alex@example.com" autocomplete="email" />
-          </label>
-          <label>
-            Password
-            <input type="password" name="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
-          </label>
-          <button type="submit" class="btn btn-lime-pill btn-full">Login</button>
-        </form>
-
-        <form id="signup-form" class="form hidden">
-          <h2>Create your account</h2>
-          <p class="muted">Join SeatSync to reserve seats in real time.</p>
-          <label>
-            Full name
-            <input type="text" name="name" required minlength="2" maxlength="80" placeholder="Alex Rivera" autocomplete="name" />
-          </label>
-          <label>
-            Email
-            <input type="email" name="email" required placeholder="alex@example.com" autocomplete="email" />
-          </label>
-          <label>
-            Password
-            <input type="password" name="password" required minlength="6" maxlength="128" placeholder="At least 6 characters" autocomplete="new-password" />
-          </label>
-          <button type="submit" class="btn btn-lime-pill btn-full">Sign Up</button>
-        </form>
-      </div>
-    </div>
   </div>
 
   <script type="module" src="/app.js"></script>

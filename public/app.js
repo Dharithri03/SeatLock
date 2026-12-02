@@ -7,6 +7,7 @@ const state = {
   holdTtlSeconds: 120,
   searchQuery: '',
   activeNav: 'events',
+  authMode: 'login',
   pendingAfterAuth: null,
   idempotencyKeys: loadStoredKeys(),
 };
@@ -106,39 +107,84 @@ function pickEventImage(ev) {
   return '/images/event-festival.jpg';
 }
 
-function openAuthModal(tab = 'login', pendingAfterAuth = null) {
-  state.pendingAfterAuth = pendingAfterAuth;
-  setAuthTab(tab);
-  document.getElementById('auth-modal').classList.remove('hidden');
-}
-
-function closeAuthModal() {
-  document.getElementById('auth-modal').classList.add('hidden');
-  state.pendingAfterAuth = null;
-}
-
-function setAuthTab(mode) {
+function setAuthMode(mode) {
+  state.authMode = mode;
   const isLogin = mode === 'login';
-  document.getElementById('tab-login').classList.toggle('active', isLogin);
-  document.getElementById('tab-signup').classList.toggle('active', !isLogin);
+
   document.getElementById('login-form').classList.toggle('hidden', !isLogin);
   document.getElementById('signup-form').classList.toggle('hidden', isLogin);
+
+  document.getElementById('auth-hero-heading').innerHTML = isLogin
+    ? 'Welcome <span class="lime-text">Back!</span>'
+    : 'Join <span class="lime-text">SeatSync!</span>';
+  document.getElementById('auth-hero-sub').textContent = isLogin
+    ? 'Sign in to continue your journey to unforgettable events.'
+    : 'Create your account to hold seats and confirm bookings in real time.';
+
+  document.getElementById('auth-card-title').innerHTML = isLogin
+    ? 'Login to <span class="lime-text">SeatSync</span>'
+    : 'Sign up for <span class="lime-text">SeatSync</span>';
+  document.getElementById('auth-card-sub').textContent = isLogin
+    ? 'Enter your credentials to access your account'
+    : 'Create an account to get started in seconds';
+
+  document.getElementById('auth-switch-text').textContent = isLogin
+    ? 'Don’t have an account?'
+    : 'Already have an account?';
+  document.getElementById('auth-switch-btn').textContent = isLogin ? 'Sign up' : 'Login';
 }
 
-function setView(navName) {
+function openAuthPage(mode = 'login', pendingAfterAuth = null, pushUrl = true) {
+  state.pendingAfterAuth = pendingAfterAuth;
+  setAuthMode(mode);
+
+  const rememberedEmail = (() => {
+    try {
+      return localStorage.getItem('seatsync_remembered_email') || '';
+    } catch {
+      return '';
+    }
+  })();
+  const emailInput = document.getElementById('login-email');
+  if (rememberedEmail && !emailInput.value) {
+    emailInput.value = rememberedEmail;
+  }
+
+  document.getElementById('main-navbar').classList.add('hidden');
+  document.getElementById('view-events').classList.add('hidden');
+  document.getElementById('view-organise').classList.add('hidden');
+  document.getElementById('view-my-bookings').classList.add('hidden');
+  document.getElementById('view-auth').classList.remove('hidden');
+
+  if (pushUrl) {
+    const targetPath = mode === 'signup' ? '/signup' : '/login';
+    if (window.location.pathname !== targetPath) {
+      history.pushState({ view: 'auth', mode }, '', targetPath);
+    }
+  }
+}
+
+function setView(navName, pushUrl = true) {
   if ((navName === 'organise' || navName === 'my-bookings') && !state.user) {
-    openAuthModal('login', navName);
+    openAuthPage('login', navName);
     showToast('Please log in or sign up first.', 'err');
     return;
   }
 
   state.activeNav = navName;
+  document.getElementById('view-auth').classList.add('hidden');
+  document.getElementById('main-navbar').classList.remove('hidden');
+
   document.querySelectorAll('.nav-link').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.nav === navName);
   });
   document.getElementById('view-events').classList.toggle('hidden', navName !== 'events');
   document.getElementById('view-organise').classList.toggle('hidden', navName !== 'organise');
   document.getElementById('view-my-bookings').classList.toggle('hidden', navName !== 'my-bookings');
+
+  if (pushUrl && (window.location.pathname === '/login' || window.location.pathname === '/signup')) {
+    history.pushState({ view: navName }, '', '/');
+  }
 }
 
 function renderAuthControls() {
@@ -155,8 +201,7 @@ function renderSeatRace() {
   document.getElementById('stat-booked').textContent = Number(state.stats.booked || 0).toLocaleString();
   document.getElementById('stat-on-hold').textContent = Number(state.stats.onHold || 0).toLocaleString();
 
-  const featured =
-    state.events.find((e) => e.available > 0) || state.events[0] || null;
+  const featured = state.events.find((e) => e.available > 0) || state.events[0] || null;
   if (featured) {
     document.getElementById('featured-seats-text').textContent =
       featured.available > 0 ? `${featured.available} seats left` : 'Sold Out';
@@ -430,21 +475,47 @@ function wireEvents() {
     setView('events');
   });
 
+  document.getElementById('auth-brand-home').addEventListener('click', (e) => {
+    e.preventDefault();
+    setView('events');
+  });
+
+  document.getElementById('back-to-home-btn').addEventListener('click', () => {
+    setView('events');
+  });
+
   document.getElementById('theme-toggle').addEventListener('click', () => {
     const html = document.documentElement;
     const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     html.setAttribute('data-theme', next);
   });
 
-  document.getElementById('open-login-btn').addEventListener('click', () => openAuthModal('login'));
-  document.getElementById('open-signup-btn').addEventListener('click', () => openAuthModal('signup'));
-  document.getElementById('close-auth-modal').addEventListener('click', closeAuthModal);
-  document.getElementById('auth-modal').addEventListener('click', (e) => {
-    if (e.target.id === 'auth-modal') closeAuthModal();
+  document.getElementById('open-login-btn').addEventListener('click', () => openAuthPage('login'));
+  document.getElementById('open-signup-btn').addEventListener('click', () => openAuthPage('signup'));
+
+  document.getElementById('auth-switch-btn').addEventListener('click', () => {
+    const nextMode = state.authMode === 'login' ? 'signup' : 'login';
+    setAuthMode(nextMode);
+    history.replaceState({ view: 'auth', mode: nextMode }, '', nextMode === 'signup' ? '/signup' : '/login');
   });
 
-  document.getElementById('tab-login').addEventListener('click', () => setAuthTab('login'));
-  document.getElementById('tab-signup').addEventListener('click', () => setAuthTab('signup'));
+  document.querySelectorAll('.eye-toggle').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.togglePw);
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  document.getElementById('forgot-pw-btn').addEventListener('click', () => {
+    showToast('Password reset is unavailable in demo mode — create a new account via Sign up.');
+  });
+
+  document.querySelectorAll('.social-pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      showToast(`${btn.dataset.social} OAuth is not configured on this demo — please sign in with email & password.`);
+    });
+  });
 
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.nav));
@@ -470,8 +541,8 @@ function wireEvents() {
 
   document.getElementById('featured-cta-btn').addEventListener('click', (e) => {
     if (!state.user) {
-      openAuthModal('signup');
-      showToast('Create an account or log in to hold seats.');
+      openAuthPage('login');
+      showToast('Sign in or create an account to hold seats.');
       return;
     }
     const id = e.currentTarget.dataset.eventId;
@@ -484,20 +555,32 @@ function wireEvents() {
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
+    const email = String(fd.get('email') || '').trim();
+    const remember = document.getElementById('remember-me').checked;
+
     try {
       const data = await api('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({
-          email: fd.get('email'),
+          email,
           password: fd.get('password'),
         }),
       });
+      try {
+        if (remember) {
+          localStorage.setItem('seatsync_remembered_email', email);
+        } else {
+          localStorage.removeItem('seatsync_remembered_email');
+        }
+      } catch {
+        // ignore storage errors
+      }
       state.user = data.user;
-      const target = state.pendingAfterAuth;
-      closeAuthModal();
+      const target = state.pendingAfterAuth || 'events';
+      state.pendingAfterAuth = null;
       renderAuthControls();
       await refreshAllData();
-      if (target) setView(target);
+      setView(target);
       showToast(`Signed in as ${data.user.name}`);
     } catch (err) {
       showToast(err.message, 'err');
@@ -517,11 +600,11 @@ function wireEvents() {
         }),
       });
       state.user = data.user;
-      const target = state.pendingAfterAuth;
-      closeAuthModal();
+      const target = state.pendingAfterAuth || 'events';
+      state.pendingAfterAuth = null;
       renderAuthControls();
       await refreshAllData();
-      if (target) setView(target);
+      setView(target);
       showToast(`Welcome, ${data.user.name}!`);
     } catch (err) {
       showToast(err.message, 'err');
@@ -572,7 +655,7 @@ function wireEvents() {
     if (!form) return;
     e.preventDefault();
     if (!state.user) {
-      openAuthModal('login');
+      openAuthPage('login');
       return;
     }
     const eventId = form.dataset.eventId;
@@ -597,7 +680,7 @@ function wireEvents() {
     const action = btn.dataset.action;
 
     if (action === 'prompt-book') {
-      openAuthModal('signup');
+      openAuthPage('login');
       return;
     }
 
@@ -626,6 +709,17 @@ function wireEvents() {
     });
   });
 
+  window.addEventListener('popstate', () => {
+    const p = window.location.pathname;
+    if (!state.user && p === '/login') {
+      openAuthPage('login', null, false);
+    } else if (!state.user && p === '/signup') {
+      openAuthPage('signup', null, false);
+    } else {
+      setView('events', false);
+    }
+  });
+
   setInterval(() => {
     if (!state.user) return;
     let expiredNow = false;
@@ -650,6 +744,13 @@ async function bootstrap() {
   }
   renderAuthControls();
   await refreshAllData();
+
+  const path = window.location.pathname;
+  if (!state.user && path === '/login') {
+    openAuthPage('login', null, false);
+  } else if (!state.user && path === '/signup') {
+    openAuthPage('signup', null, false);
+  }
 }
 
 bootstrap();
