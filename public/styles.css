@@ -484,18 +484,6 @@ body {
   opacity: 0.94;
 }
 
-.btn-secondary-pill {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 8px 14px;
-  background: var(--card);
-  color: var(--text);
-  font-family: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* KPI Grid */
 .kpi-grid {
   display: grid;

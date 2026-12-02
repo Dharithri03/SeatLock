@@ -23,10 +23,10 @@ export function createApp(options: {
   db: DbClient;
   config: AppConfig;
   now?: () => Date;
-  oauthFetch?: typeof fetch;
 }): AppInstance {
-  const { db, config, now, oauthFetch } = options;
+  const { db, config, now } = options;
   const app = express();
+  const isProd = config.nodeEnv === 'production';
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '256kb' }));
@@ -52,30 +52,7 @@ export function createApp(options: {
     }
   });
 
-  app.get('/api/public/showcase', async (_req, res, next) => {
-    try {
-      const events = await bookingService.listEvents();
-      const stats = events.reduce(
-        (acc, ev) => {
-          acc.totalSeats += ev.capacity;
-          acc.booked += ev.confirmed_bookings;
-          acc.onHold += ev.active_holds;
-          acc.available += ev.available;
-          return acc;
-        },
-        { totalSeats: 0, booked: 0, onHold: 0, available: 0 },
-      );
-      res.status(200).json({
-        events,
-        stats,
-        holdTtlSeconds: bookingService.holdTtlSeconds,
-      });
-    } catch (err) {
-      next(err);
-    }
-  });
-
-  app.use('/api/auth', createAuthRouter(authService, authMiddleware, config, oauthFetch));
+  app.use('/api/auth', createAuthRouter(authService, authMiddleware, isProd));
   app.use('/api/events', authMiddleware, createEventRouter(bookingService));
   app.use('/api/holds', authMiddleware, createHoldRouter(bookingService));
   app.use('/api/bookings', authMiddleware, createBookingRouter(bookingService));

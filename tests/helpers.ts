@@ -15,8 +15,6 @@ export interface TestHarness {
 
 export async function createTestHarness(options?: {
   holdTtlSeconds?: number;
-  configOverrides?: Partial<AppConfig>;
-  oauthFetch?: typeof fetch;
 }): Promise<TestHarness> {
   let currentMs = Date.UTC(2026, 11, 2, 12, 0, 0);
   const now = () => new Date(currentMs);
@@ -32,15 +30,9 @@ export async function createTestHarness(options?: {
     sqlitePath: ':memory:',
     holdTtlSeconds: options?.holdTtlSeconds ?? 120,
     sweeperIntervalMs: 60000,
-    appBaseUrl: 'http://in-process.test',
-    googleClientId: null,
-    googleClientSecret: null,
-    githubClientId: null,
-    githubClientSecret: null,
-    ...(options?.configOverrides ?? {}),
   };
 
-  const appInstance = createApp({ db, config, now, oauthFetch: options?.oauthFetch });
+  const appInstance = createApp({ db, config, now });
 
   return {
     db,
@@ -56,7 +48,7 @@ export async function createTestHarness(options?: {
   };
 }
 
-export async function requestRaw(
+export async function requestJson<T = any>(
   harness: TestHarness,
   path: string,
   options: {
@@ -65,7 +57,7 @@ export async function requestRaw(
     headers?: Record<string, string>;
     body?: unknown;
   } = {},
-): Promise<{ status: number; headers: http.OutgoingHttpHeaders; bodyText: string }> {
+): Promise<{ status: number; body: T }> {
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(options.headers ?? {})) {
     headers[k.toLowerCase()] = v;
@@ -93,16 +85,13 @@ export async function requestRaw(
   const res = new http.ServerResponse(req);
   res.assignSocket(outStream as unknown as Socket);
 
-  const responsePromise = new Promise<{
-    status: number;
-    headers: http.OutgoingHttpHeaders;
-    bodyText: string;
-  }>((resolve) => {
+  const responsePromise = new Promise<{ status: number; body: T }>((resolve) => {
     res.on('finish', () => {
       const raw = Buffer.concat(chunks).toString('utf8');
       const headerEnd = raw.indexOf('\r\n\r\n');
       const bodyText = headerEnd >= 0 ? raw.slice(headerEnd + 4) : raw;
-      resolve({ status: res.statusCode, headers: res.getHeaders(), bodyText });
+      const parsed = bodyText ? (JSON.parse(bodyText) as T) : ({} as T);
+      resolve({ status: res.statusCode, body: parsed });
     });
   });
 
@@ -114,24 +103,6 @@ export async function requestRaw(
   req.push(null);
 
   return responsePromise;
-}
-
-export async function requestJson<T = any>(
-  harnessOrBaseUrl: TestHarness | string,
-  path: string,
-  options: {
-    method?: string;
-    token?: string;
-    headers?: Record<string, string>;
-    body?: unknown;
-  } = {},
-): Promise<{ status: number; body: T }> {
-  if (typeof harnessOrBaseUrl === 'string') {
-    throw new Error('Pass TestHarness to requestJson');
-  }
-  const { status, bodyText } = await requestRaw(harnessOrBaseUrl, path, options);
-  const parsed = bodyText ? (JSON.parse(bodyText) as T) : ({} as T);
-  return { status, body: parsed };
 }
 
 export async function signupUser(

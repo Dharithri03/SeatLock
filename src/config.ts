@@ -11,11 +11,6 @@ export interface AppConfig {
   sqlitePath: string;
   holdTtlSeconds: number;
   sweeperIntervalMs: number;
-  appBaseUrl: string | null;
-  googleClientId: string | null;
-  googleClientSecret: string | null;
-  githubClientId: string | null;
-  githubClientSecret: string | null;
 }
 
 export function loadConfig(): AppConfig {
@@ -47,10 +42,5 @@ export function loadConfig(): AppConfig {
     sqlitePath,
     holdTtlSeconds,
     sweeperIntervalMs,
-    appBaseUrl: process.env.APP_BASE_URL?.trim().replace(/\/+$/, '') || null,
-    googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || null,
-    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || null,
-    githubClientId: process.env.GITHUB_CLIENT_ID?.trim() || null,
-    githubClientSecret: process.env.GITHUB_CLIENT_SECRET?.trim() || null,
   };
 }
