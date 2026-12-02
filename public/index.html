@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeatLock — Limited-Capacity Event Booking</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">SL</span>
+        <div>
+          <h1>SeatLock</h1>
+          <p class="subtitle">Atomic limited-capacity seat reservations</p>
+        </div>
+      </div>
+
+      <nav id="main-nav" class="nav hidden" aria-label="Primary navigation">
+        <button class="nav-btn active" data-view="browse">Browse Events</button>
+        <button class="nav-btn" data-view="create">Create Event</button>
+        <button class="nav-btn" data-view="my-bookings">My Bookings</button>
+      </nav>
+
+      <div id="user-controls" class="user-controls hidden">
+        <span id="user-badge" class="user-badge"></span>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
+      </div>
+    </header>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Auth View -->
+    <main id="auth-view" class="auth-wrapper">
+      <section class="card auth-card">
+        <div class="tabs">
+          <button id="tab-login" class="tab-btn active" type="button">Log in</button>
+          <button id="tab-signup" class="tab-btn" type="button">Sign up</button>
+        </div>
+
+        <form id="login-form" class="form">
+          <h2>Welcome back</h2>
+          <p class="muted">Sign in to browse events, hold seats, and manage your bookings.</p>
+          <label>
+            Email
+            <input type="email" name="email" required placeholder="alex@example.com" autocomplete="email" />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Log in</button>
+        </form>
+
+        <form id="signup-form" class="form hidden">
+          <h2>Create account</h2>
+          <p class="muted">Sign up as an attendee or event organizer.</p>
+          <label>
+            Full name
+            <input type="text" name="name" required minlength="2" maxlength="80" placeholder="Alex Rivera" autocomplete="name" />
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" required placeholder="alex@example.com" autocomplete="email" />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" required minlength="6" maxlength="128" placeholder="At least 6 characters" autocomplete="new-password" />
+          </label>
+          <button type="submit" class="btn btn-primary btn-full">Create account</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- Authenticated Views -->
+    <main id="app-views" class="content hidden">
+      <!-- Active Holds Banner -->
+      <section id="active-holds-banner" class="holds-banner hidden">
+        <div class="banner-header">
+          <div>
+            <h2>Your Active Seat Holds</h2>
+            <p class="muted">Confirm before the timer expires, or seats return to inventory automatically.</p>
+          </div>
+          <button id="refresh-all-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="active-holds-list" class="active-holds-grid"></div>
+      </section>
+
+      <!-- Browse Events View -->
+      <section id="view-browse" class="view">
+        <div class="section-header">
+          <div>
+            <h2>Live Events</h2>
+            <p class="muted">Availability reconciles strictly: available = capacity − active holds − confirmed bookings.</p>
+          </div>
+          <button id="browse-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh live counts</button>
+        </div>
+        <div id="events-grid" class="events-grid"></div>
+      </section>
+
+      <!-- Create Event View -->
+      <section id="view-create" class="view hidden">
+        <div class="card form-card">
+          <h2>Create a Limited-Capacity Event</h2>
+          <p class="muted">Set an exact seat capacity. The database enforces zero overselling under concurrent rushes.</p>
+          <form id="create-event-form" class="form">
+            <label>
+              Event name *
+              <input type="text" name="name" required minlength="2" maxlength="120" placeholder="Midnight Synthwave Live" />
+            </label>
+            <div class="form-row">
+              <label>
+                Venue
+                <input type="text" name="venue" maxlength="120" placeholder="Echo Hall, Downtown" />
+              </label>
+              <label>
+                Date &amp; time
+                <input type="datetime-local" name="startsAt" />
+              </label>
+            </div>
+            <label>
+              Fixed seat capacity *
+              <input type="number" name="capacity" required min="1" max="100000" step="1" value="25" />
+            </label>
+            <label>
+              Description
+              <textarea name="description" rows="3" maxlength="500" placeholder="Doors open at 8:00 PM. General admission standing/seating."></textarea>
+            </label>
+            <button type="submit" class="btn btn-primary">Publish Event</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- My Bookings View -->
+      <section id="view-my-bookings" class="view hidden">
+        <div class="section-header">
+          <div>
+            <h2>My Holds &amp; Bookings</h2>
+            <p class="muted">Only your own holds and bookings are shown and permitted server-side.</p>
+          </div>
+          <button id="my-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+        </div>
+
+        <div class="split-columns">
+          <div class="card">
+            <h3>My Bookings</h3>
+            <div id="my-bookings-list" class="stack-list"></div>
+          </div>
+          <div class="card">
+            <h3>My Hold History</h3>
+            <div id="my-holds-list" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
