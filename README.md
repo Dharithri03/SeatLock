@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SeatLock — Limited-Capacity Event Booking Backend & App
 
 SeatLock is a limited-capacity ticket & seat reservation system built with **Node.js + TypeScript + Express** and **PostgreSQL** (with built-in **SQLite** support via `node:sqlite` for zero-config local runs and tests).
@@ -127,3 +128,6 @@ What the test suite verifies:
 2. On **Render**, choose **New + -> Blueprint** and connect the repository (`render.yaml` provisions both the Node web service and a managed PostgreSQL database automatically).
    - Or deploy to **Railway / Fly.io** using the included `Dockerfile` and attach any managed PostgreSQL URL (`Neon`, `Supabase`, `Render Postgres`) via `DATABASE_URL` and set a strong `AUTH_SECRET`.
 3. Verify `GET https://<your-app-url>/health` returns `{"ok":true,"dialect":"postgres",...}`.
+=======
+# snovasys
+>>>>>>> 707b69e00b4a3175a84327805ed36e2b84d04e64
