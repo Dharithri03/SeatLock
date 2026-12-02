@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { loadConfig } from './config';
 import { createDbClient } from './db';
+import { seedDemoDataIfEmpty } from './db/seed';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -10,7 +11,11 @@ async function main(): Promise<void> {
   });
 
   await db.init();
-  const { app, startSweeper, stopSweeper } = createApp({ db, config });
+  const { app, authService, bookingService, startSweeper, stopSweeper } = createApp({
+    db,
+    config,
+  });
+  await seedDemoDataIfEmpty(db, authService, bookingService);
   startSweeper();
 
   const server = app.listen(config.port, () => {

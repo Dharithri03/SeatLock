@@ -1,47 +1,315 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SeatLock — Limited-Capacity Event Booking</title>
+  <title>SeatSync — Live Event &amp; Seat Booking</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark">SL</span>
-        <div>
-          <h1>SeatLock</h1>
-          <p class="subtitle">Atomic limited-capacity seat reservations</p>
+  <div class="page-bg">
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+      <div class="nav-inner">
+        <a href="#" id="brand-home" class="brand" aria-label="SeatSync home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5v-2Z" fill="#bef227"/>
+              <path d="M9.5 9v6M14.5 9v6" stroke="#0b0d12" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.5"/>
+            </svg>
+          </span>
+          <span class="brand-name">SeatSync</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <button class="nav-link active" data-nav="events" type="button">
+            Events <span class="chev">▾</span>
+          </button>
+          <button class="nav-link" data-nav="organise" type="button">
+            Organise <span class="chev">▾</span>
+          </button>
+          <button class="nav-link" data-nav="my-bookings" type="button">
+            My Bookings
+          </button>
+        </nav>
+
+        <div class="nav-actions">
+          <button id="theme-toggle" class="icon-circle-btn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg id="theme-icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </button>
+
+          <div id="guest-actions" class="auth-buttons">
+            <button id="open-login-btn" class="btn btn-outline-pill" type="button">Login</button>
+            <button id="open-signup-btn" class="btn btn-lime-pill" type="button">Sign Up</button>
+          </div>
+
+          <div id="user-actions" class="auth-buttons hidden">
+            <span id="user-badge" class="user-pill"></span>
+            <button id="logout-btn" class="btn btn-outline-pill" type="button">Sign Out</button>
+          </div>
         </div>
-      </div>
-
-      <nav id="main-nav" class="nav hidden" aria-label="Primary navigation">
-        <button class="nav-btn active" data-view="browse">Browse Events</button>
-        <button class="nav-btn" data-view="create">Create Event</button>
-        <button class="nav-btn" data-view="my-bookings">My Bookings</button>
-      </nav>
-
-      <div id="user-controls" class="user-controls hidden">
-        <span id="user-badge" class="user-badge"></span>
-        <button id="logout-btn" class="btn btn-ghost btn-sm">Sign out</button>
       </div>
     </header>
 
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-    <!-- Auth View -->
-    <main id="auth-view" class="auth-wrapper">
-      <section class="card auth-card">
+    <!-- LANDING / EVENTS VIEW -->
+    <main id="view-events" class="main-wrap">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="hero-backdrop" aria-hidden="true">
+          <img src="/images/hero-concert.jpg" alt="" class="hero-bg-img" />
+          <div class="hero-vignette"></div>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="live-pill">
+              <span class="dot-green"></span>
+              <span>Live Events &bull; Real-Time Availability</span>
+            </div>
+
+            <h1 class="hero-title">
+              Good events<br />
+              don’t wait.<br />
+              <span class="lime-text">Neither should you.</span>
+            </h1>
+
+            <p class="hero-subtitle">
+              Find your next experience. Secure your seat<br class="hide-sm" />
+              before someone else does.
+            </p>
+
+            <form id="hero-search-form" class="search-bar">
+              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20 20-3.5-3.5" stroke-linecap="round"/>
+              </svg>
+              <input
+                id="search-input"
+                type="search"
+                placeholder="Search for concerts, workshops, events..."
+                autocomplete="off"
+              />
+              <button class="search-submit" type="submit" aria-label="Search events">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14M13 6l6 6-6 6"/>
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <div class="hero-feature-wrap">
+            <article id="featured-card" class="featured-card">
+              <img src="/images/event-festival.jpg" alt="Music Festival 2026" class="featured-img" />
+              <div class="featured-overlay"></div>
+
+              <div class="featured-top">
+                <span class="tag-trending">🔥 Trending</span>
+                <span id="featured-seats-pill" class="tag-seats">
+                  <span class="dot-green"></span>
+                  <span id="featured-seats-text">342 seats left</span>
+                </span>
+              </div>
+
+              <div class="featured-center">
+                <div class="featured-script">Music<br />Festival</div>
+                <div class="featured-year">2026</div>
+              </div>
+
+              <div class="featured-bottom">
+                <div class="featured-meta">
+                  <span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                    <span id="featured-date">Dec 20, 2026</span>
+                  </span>
+                  <span>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>
+                    <span id="featured-venue">Bangalore</span>
+                  </span>
+                </div>
+                <button id="featured-cta-btn" class="circle-lime-btn" type="button" title="Reserve seats">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 6l6 6-6 6"/>
+                  </svg>
+                </button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Holds Drawer (Visible when signed-in user has active holds) -->
+      <section id="active-holds-banner" class="holds-drawer hidden">
+        <div class="drawer-head">
+          <div>
+            <h2>Your Active Seat Holds</h2>
+            <p class="muted">Confirm before the 2-minute timer ends, or seats return to inventory automatically.</p>
+          </div>
+          <button id="refresh-holds-btn" class="btn btn-outline-pill btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="active-holds-list" class="active-holds-grid"></div>
+      </section>
+
+      <!-- Bottom Split: The Seat Race + Upcoming Events -->
+      <section id="upcoming-events" class="showcase-split">
+        <!-- Left: The Seat Race -->
+        <aside class="seat-race-card">
+          <div class="race-head">
+            <div class="race-title-group">
+              <span class="pulse-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#bef227" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M4 13v-2M8 16V8M12 19V5M16 15V9M20 13v-2"/>
+                </svg>
+              </span>
+              <div>
+                <h3>The Seat Race</h3>
+                <p>Live availability across all events</p>
+              </div>
+            </div>
+            <span class="live-status"><span class="dot-green"></span> Live</span>
+          </div>
+
+          <div class="race-metrics">
+            <div class="metric-item">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a855f7" stroke-width="1.8">
+                <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
+              </svg>
+              <div id="stat-total-seats" class="metric-num">0</div>
+              <div class="metric-lbl">Total Seats</div>
+            </div>
+            <div class="metric-item">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#bef227" stroke-width="1.8">
+                <circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.3.4 4.5 1.9 4.5 4.7"/>
+              </svg>
+              <div id="stat-booked" class="metric-num">0</div>
+              <div class="metric-lbl">Booked</div>
+            </div>
+            <div class="metric-item">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a3e635" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
+              </svg>
+              <div id="stat-on-hold" class="metric-num">0</div>
+              <div class="metric-lbl">On Hold</div>
+            </div>
+          </div>
+
+          <div class="race-sparkline" aria-hidden="true">
+            <svg viewBox="0 0 360 90" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="limeGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#bef227" stop-opacity="0.9"/>
+                  <stop offset="55%" stop-color="#a3e635" stop-opacity="0.7"/>
+                  <stop offset="100%" stop-color="#a855f7" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="purpleFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#9333ea" stop-opacity="0.32"/>
+                  <stop offset="100%" stop-color="#9333ea" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M0,74 C35,62 55,80 95,62 C135,44 160,64 205,42 C245,22 275,66 360,34 L360,90 L0,90 Z" fill="url(#purpleFill)"/>
+              <path d="M0,74 C35,62 55,80 95,62 C135,44 160,64 205,42 C245,22 275,66 360,34" fill="none" stroke="url(#limeGrad)" stroke-width="2.4"/>
+              <path d="M0,66 C45,82 85,54 135,68 C175,78 215,24 265,46 C305,64 330,44 360,52" fill="none" stroke="rgba(168,85,247,0.55)" stroke-width="1.6"/>
+            </svg>
+          </div>
+
+          <div class="race-footer">
+            <span>⚡ Every seat has a story. Don’t miss yours.</span>
+          </div>
+        </aside>
+
+        <!-- Right: Upcoming Events -->
+        <div class="upcoming-col">
+          <div class="upcoming-head">
+            <h2>Upcoming Events</h2>
+            <button id="view-all-btn" class="view-all-link" type="button">View All &rarr;</button>
+          </div>
+
+          <div id="events-grid" class="events-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ORGANISE / CREATE EVENT VIEW -->
+    <main id="view-organise" class="subpage hidden">
+      <div class="subpage-head">
+        <div>
+          <h2>Organise an Event</h2>
+          <p class="muted">Publish a limited-capacity event. SeatLock prevents overselling at the database layer.</p>
+        </div>
+        <button class="btn btn-outline-pill btn-sm" data-nav="events" type="button">&larr; Back to Events</button>
+      </div>
+
+      <section class="glass-panel form-panel">
+        <form id="create-event-form" class="form">
+          <label>
+            Event name *
+            <input type="text" name="name" required minlength="2" maxlength="120" placeholder="Midnight Synthwave Live" />
+          </label>
+          <div class="form-row">
+            <label>
+              Venue / City
+              <input type="text" name="venue" maxlength="120" placeholder="Bangalore" />
+            </label>
+            <label>
+              Date &amp; time
+              <input type="datetime-local" name="startsAt" />
+            </label>
+          </div>
+          <label>
+            Fixed seat capacity *
+            <input type="number" name="capacity" required min="1" max="100000" step="1" value="50" />
+          </label>
+          <label>
+            Description
+            <textarea name="description" rows="3" maxlength="500" placeholder="Tell attendees what to expect."></textarea>
+          </label>
+          <button type="submit" class="btn btn-lime-pill">Publish Event</button>
+        </form>
+      </section>
+    </main>
+
+    <!-- MY BOOKINGS VIEW -->
+    <main id="view-my-bookings" class="subpage hidden">
+      <div class="subpage-head">
+        <div>
+          <h2>My Holds &amp; Bookings</h2>
+          <p class="muted">Only your own holds and bookings are accessible and enforced server-side.</p>
+        </div>
+        <div class="actions-row">
+          <button id="my-refresh-btn" class="btn btn-outline-pill btn-sm" type="button">Refresh</button>
+          <button class="btn btn-outline-pill btn-sm" data-nav="events" type="button">&larr; Back to Events</button>
+        </div>
+      </div>
+
+      <div class="split-columns">
+        <section class="glass-panel">
+          <h3>My Bookings</h3>
+          <div id="my-bookings-list" class="stack-list"></div>
+        </section>
+        <section class="glass-panel">
+          <h3>My Hold History</h3>
+          <div id="my-holds-list" class="stack-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- AUTH MODAL -->
+    <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="modal-card">
+        <button id="close-auth-modal" class="modal-close" type="button" aria-label="Close">&times;</button>
+
         <div class="tabs">
-          <button id="tab-login" class="tab-btn active" type="button">Log in</button>
-          <button id="tab-signup" class="tab-btn" type="button">Sign up</button>
+          <button id="tab-login" class="tab-btn active" type="button">Login</button>
+          <button id="tab-signup" class="tab-btn" type="button">Sign Up</button>
         </div>
 
         <form id="login-form" class="form">
-          <h2>Welcome back</h2>
-          <p class="muted">Sign in to browse events, hold seats, and manage your bookings.</p>
+          <h2 id="auth-modal-title">Welcome back</h2>
+          <p class="muted">Sign in to hold seats, confirm bookings, or organise events.</p>
           <label>
             Email
             <input type="email" name="email" required placeholder="alex@example.com" autocomplete="email" />
@@ -50,12 +318,12 @@
             Password
             <input type="password" name="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
           </label>
-          <button type="submit" class="btn btn-primary btn-full">Log in</button>
+          <button type="submit" class="btn btn-lime-pill btn-full">Login</button>
         </form>
 
         <form id="signup-form" class="form hidden">
-          <h2>Create account</h2>
-          <p class="muted">Sign up as an attendee or event organizer.</p>
+          <h2>Create your account</h2>
+          <p class="muted">Join SeatSync to reserve seats in real time.</p>
           <label>
             Full name
             <input type="text" name="name" required minlength="2" maxlength="80" placeholder="Alex Rivera" autocomplete="name" />
@@ -68,92 +336,10 @@
             Password
             <input type="password" name="password" required minlength="6" maxlength="128" placeholder="At least 6 characters" autocomplete="new-password" />
           </label>
-          <button type="submit" class="btn btn-primary btn-full">Create account</button>
+          <button type="submit" class="btn btn-lime-pill btn-full">Sign Up</button>
         </form>
-      </section>
-    </main>
-
-    <!-- Authenticated Views -->
-    <main id="app-views" class="content hidden">
-      <!-- Active Holds Banner -->
-      <section id="active-holds-banner" class="holds-banner hidden">
-        <div class="banner-header">
-          <div>
-            <h2>Your Active Seat Holds</h2>
-            <p class="muted">Confirm before the timer expires, or seats return to inventory automatically.</p>
-          </div>
-          <button id="refresh-all-btn" class="btn btn-ghost btn-sm" type="button">Refresh</button>
-        </div>
-        <div id="active-holds-list" class="active-holds-grid"></div>
-      </section>
-
-      <!-- Browse Events View -->
-      <section id="view-browse" class="view">
-        <div class="section-header">
-          <div>
-            <h2>Live Events</h2>
-            <p class="muted">Availability reconciles strictly: available = capacity − active holds − confirmed bookings.</p>
-          </div>
-          <button id="browse-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh live counts</button>
-        </div>
-        <div id="events-grid" class="events-grid"></div>
-      </section>
-
-      <!-- Create Event View -->
-      <section id="view-create" class="view hidden">
-        <div class="card form-card">
-          <h2>Create a Limited-Capacity Event</h2>
-          <p class="muted">Set an exact seat capacity. The database enforces zero overselling under concurrent rushes.</p>
-          <form id="create-event-form" class="form">
-            <label>
-              Event name *
-              <input type="text" name="name" required minlength="2" maxlength="120" placeholder="Midnight Synthwave Live" />
-            </label>
-            <div class="form-row">
-              <label>
-                Venue
-                <input type="text" name="venue" maxlength="120" placeholder="Echo Hall, Downtown" />
-              </label>
-              <label>
-                Date &amp; time
-                <input type="datetime-local" name="startsAt" />
-              </label>
-            </div>
-            <label>
-              Fixed seat capacity *
-              <input type="number" name="capacity" required min="1" max="100000" step="1" value="25" />
-            </label>
-            <label>
-              Description
-              <textarea name="description" rows="3" maxlength="500" placeholder="Doors open at 8:00 PM. General admission standing/seating."></textarea>
-            </label>
-            <button type="submit" class="btn btn-primary">Publish Event</button>
-          </form>
-        </div>
-      </section>
-
-      <!-- My Bookings View -->
-      <section id="view-my-bookings" class="view hidden">
-        <div class="section-header">
-          <div>
-            <h2>My Holds &amp; Bookings</h2>
-            <p class="muted">Only your own holds and bookings are shown and permitted server-side.</p>
-          </div>
-          <button id="my-refresh-btn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
-        </div>
-
-        <div class="split-columns">
-          <div class="card">
-            <h3>My Bookings</h3>
-            <div id="my-bookings-list" class="stack-list"></div>
-          </div>
-          <div class="card">
-            <h3>My Hold History</h3>
-            <div id="my-holds-list" class="stack-list"></div>
-          </div>
-        </div>
-      </section>
-    </main>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="/app.js"></script>
