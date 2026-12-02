@@ -225,7 +225,7 @@ function renderEvents() {
               type="number"
               name="quantity"
               min="1"
-              max="${Math.max(1, Math.min(100, ev.available))}"
+              max="${Math.max(1, ev.available)}"
               step="1"
               value="1"
               ${soldOut ? 'disabled' : ''}

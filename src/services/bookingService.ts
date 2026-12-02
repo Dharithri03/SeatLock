@@ -140,10 +140,19 @@ export class BookingService {
     const capacity = input.capacity;
 
     if (name.length < 2 || name.length > 120) {
-      throw AppError.badRequest('Event name must be between 2 and 120 characters');
+      throw AppError.badRequest('Event name must be between 2 and 120 characters', 'INVALID_NAME');
     }
-    if (typeof capacity !== 'number' || !Number.isInteger(capacity) || capacity < 1 || capacity > 100000) {
-      throw AppError.badRequest('Capacity must be a whole number between 1 and 100,000');
+    if (
+      typeof capacity !== 'number' ||
+      !Number.isFinite(capacity) ||
+      !Number.isInteger(capacity) ||
+      capacity < 1 ||
+      capacity > 100000
+    ) {
+      throw AppError.badRequest(
+        'Capacity must be a whole number between 1 and 100,000',
+        'INVALID_CAPACITY',
+      );
     }
 
     let startsAtIso: string;
@@ -257,8 +266,17 @@ export class BookingService {
     quantity: number;
   }): Promise<{ hold: HoldRow; remaining_seats: number }> {
     const { eventId, userId, quantity } = input;
-    if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      throw AppError.badRequest('Quantity must be a whole number between 1 and 100');
+    if (
+      typeof quantity !== 'number' ||
+      !Number.isFinite(quantity) ||
+      !Number.isInteger(quantity) ||
+      quantity < 1 ||
+      quantity > 100000
+    ) {
+      throw AppError.badRequest(
+        'Quantity must be a whole number between 1 and 100,000',
+        'INVALID_QUANTITY',
+      );
     }
 
     const now = this.now();
