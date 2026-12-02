@@ -17,6 +17,8 @@ It is engineered around five strict correctness guarantees under concurrent rush
 ## Project Structure
 
 ```text
+migrations/
+  001_initial_schema.sql # Versioned SQL schema with CHECK & UNIQUE constraints
 src/
   config.ts              # Environment configuration
   errors.ts              # Typed HTTP error helpers
@@ -26,7 +28,8 @@ src/
     crypto.ts            # scrypt password hashing + HMAC-SHA256 JWT tokens
     middleware.ts        # Bearer & HttpOnly cookie auth middleware
   db/
-    schema.ts            # Relational schema + CHECK & UNIQUE constraints + indexes
+    migrator.ts          # Transactional SQL migration runner (schema_migrations)
+    migrate.ts           # CLI entrypoint for `npm run migrate`
     postgres.ts          # pg Pool adapter with row-level FOR UPDATE locking
     sqlite.ts            # node:sqlite adapter with BEGIN IMMEDIATE & tx queue
   routes/                # /api/auth, /api/events, /api/holds, /api/bookings, /api/my
@@ -37,6 +40,7 @@ public/                  # Frontend SPA (Browse, Create Event, Hold TTL countdow
 tests/
   guarantees.test.ts     # Auth, G2, G3, G4, G5 integration tests
   concurrency.test.ts    # Parallel rush tests for G1 & concurrent idempotency G3
+  edge-cases.test.ts     # Migration tracking, zero/negative/overflow, & DB CHECK tests
 ```
 
 ---
@@ -53,8 +57,11 @@ npm install
 cp .env.example .env
 ```
 
-### 2. Run in development or production mode
+### 2. Run migrations & start in development or production mode
 ```bash
+# Run pending SQL migrations (also auto-runs safely on server startup)
+npm run migrate
+
 # Development (auto-reloads TypeScript)
 npm run dev
 
@@ -85,6 +92,12 @@ What the test suite verifies:
   - **G1**: 20 concurrent users requesting 2 or 3 seats on a 7-seat event → total held `<= 7`, books reconcile
   - **G3**: 15 parallel `confirm` calls with the same `Idempotency-Key` → all return `200` with the exact same `booking.id` and `COUNT(*) = 1` in DB
   - **G1 + G5**: Simultaneous `confirm` and `cancel` on the same hold → exactly one returns `200`, the other returns `409`, and inventory reconciles
+- **`tests/edge-cases.test.ts`**:
+  - Idempotent SQL migration tracking in `schema_migrations`
+  - Rejection of zero, negative, float, boolean, `null`, and overflow (`100001`, `Number.MAX_SAFE_INTEGER`) inputs
+  - Requesting `quantity > capacity` returns `409` without mutating inventory; blank/oversized `Idempotency-Key` returns `400`
+  - Idempotent confirm retry after booking cancellation returns the stored cancelled booking without re-deducting seats
+  - Direct SQL verification of `CHECK (remaining_seats >= 0 AND remaining_seats <= capacity)` and `CHECK (quantity > 0)`
 
 ---
 
