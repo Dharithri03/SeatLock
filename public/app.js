@@ -511,15 +511,6 @@ function wireEvents() {
     showToast('Password reset is unavailable in demo mode — create a new account via Sign up.');
   });
 
-  document.querySelectorAll('.social-pill-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const provider = String(btn.dataset.social || '').toLowerCase();
-      if (provider === 'google' || provider === 'github') {
-        window.location.href = `/api/auth/oauth/${provider}`;
-      }
-    });
-  });
-
   document.querySelectorAll('[data-nav]').forEach((btn) => {
     btn.addEventListener('click', () => setView(btn.dataset.nav));
   });
@@ -749,25 +740,7 @@ async function bootstrap() {
   await refreshAllData();
 
   const path = window.location.pathname;
-  const params = new URLSearchParams(window.location.search);
-  const oauthError = params.get('oauth_error');
-  const oauthProvider = params.get('provider') || '';
-
-  if (oauthError) {
-    const notice = document.getElementById('oauth-notice');
-    const origin = window.location.origin;
-    if (oauthError === 'not_configured') {
-      const upper = oauthProvider.toUpperCase();
-      notice.innerHTML =
-        `<strong>${escapeHtml(oauthProvider || 'OAuth')} login needs API credentials in <code>.env</code>:</strong><br/>` +
-        `Set <code>${upper}_CLIENT_ID</code> and <code>${upper}_CLIENT_SECRET</code>, with callback URL <code>${escapeHtml(origin)}/api/auth/oauth/${escapeHtml(oauthProvider)}/callback</code>.`;
-    } else {
-      notice.textContent = `OAuth sign-in failed (${oauthError}). Please try again or use email & password.`;
-    }
-    notice.classList.remove('hidden');
-  }
-
-  if (!state.user && (path === '/login' || oauthError)) {
+  if (!state.user && path === '/login') {
     openAuthPage('login', null, false);
   } else if (!state.user && path === '/signup') {
     openAuthPage('signup', null, false);
