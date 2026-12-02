@@ -1,14 +1,11 @@
 const state = {
   user: null,
   events: [],
-  stats: { totalSeats: 0, booked: 0, onHold: 0, available: 0 },
   holds: [],
   bookings: [],
   holdTtlSeconds: 120,
-  searchQuery: '',
-  activeNav: 'events',
-  authMode: 'login',
-  pendingAfterAuth: null,
+  activeTab: 'events',
+  quantities: {},
   idempotencyKeys: loadStoredKeys(),
 };
 
@@ -48,11 +45,12 @@ function showToast(message, type = 'ok') {
   const container = document.getElementById('toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type}`;
-  el.textContent = message;
+  const icon = type === 'err' ? '!' : '✓';
+  el.innerHTML = `<span class="toast-badge">${icon}</span><span>${escapeHtml(message)}</span>`;
   container.appendChild(el);
   setTimeout(() => {
     el.remove();
-  }, 4200);
+  }, 4000);
 }
 
 async function api(path, options = {}) {
@@ -76,177 +74,126 @@ async function api(path, options = {}) {
   return data;
 }
 
-function formatDateShort(iso) {
-  if (!iso) return 'TBA';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+function getMonogram(name) {
+  const words = String(name || '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return (words[0] || 'EV').slice(0, 2).toUpperCase();
+}
+
+function getEmailInitials(email) {
+  const local = String(email || 'SL').split('@')[0] || 'SL';
+  return local.slice(0, 2).toUpperCase();
 }
 
 function formatRemaining(expiresAtIso) {
   const ms = new Date(expiresAtIso).getTime() - Date.now();
-  if (ms <= 0) return '00:00';
+  if (ms <= 0) return { text: '00:00', ratio: 0 };
   const totalSec = Math.ceil(ms / 1000);
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  const ratio = Math.max(0, Math.min(1, ms / (state.holdTtlSeconds * 1000)));
+  return {
+    text: `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+    ratio,
+  };
 }
 
-function pickEventImage(ev) {
-  const text = `${ev.name} ${ev.venue} ${ev.description}`.toLowerCase();
-  if (text.includes('bus') || text.includes('coach') || text.includes('hyderabad')) {
-    return '/images/event-bus.jpg';
-  }
-  if (text.includes('workshop') || text.includes('react') || text.includes('online') || text.includes('tech')) {
-    return '/images/event-workshop.jpg';
-  }
-  return '/images/event-festival.jpg';
+function ringMarkup(expiresAtIso) {
+  const { text, ratio } = formatRemaining(expiresAtIso);
+  const r = 10;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - ratio);
+  return `
+    <span class="ring-wrap" data-expires-at="${escapeHtml(expiresAtIso)}">
+      <svg class="ring-svg" width="24" height="24" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5"/>
+        <circle class="ring-progress" cx="12" cy="12" r="${r}" fill="none" stroke="#f59e0b" stroke-width="2.5"
+          stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" stroke-linecap="round"/>
+      </svg>
+      <span class="countdown-text">${text}</span>
+    </span>
+  `;
 }
 
 function setAuthMode(mode) {
-  state.authMode = mode;
   const isLogin = mode === 'login';
-
-  document.getElementById('login-form').classList.toggle('hidden', !isLogin);
-  document.getElementById('signup-form').classList.toggle('hidden', isLogin);
-
-  document.getElementById('auth-hero-heading').innerHTML = isLogin
-    ? 'Welcome <span class="lime-text">Back!</span>'
-    : 'Join <span class="lime-text">SeatSync!</span>';
-  document.getElementById('auth-hero-sub').textContent = isLogin
-    ? 'Sign in to continue your journey to unforgettable events.'
-    : 'Create your account to hold seats and confirm bookings in real time.';
-
-  document.getElementById('auth-card-title').innerHTML = isLogin
-    ? 'Login to <span class="lime-text">SeatSync</span>'
-    : 'Sign up for <span class="lime-text">SeatSync</span>';
-  document.getElementById('auth-card-sub').textContent = isLogin
-    ? 'Enter your credentials to access your account'
-    : 'Create an account to get started in seconds';
-
-  document.getElementById('auth-switch-text').textContent = isLogin
-    ? 'Don’t have an account?'
-    : 'Already have an account?';
-  document.getElementById('auth-switch-btn').textContent = isLogin ? 'Sign up' : 'Login';
+  document.getElementById('login-box').classList.toggle('hidden', !isLogin);
+  document.getElementById('signup-box').classList.toggle('hidden', isLogin);
 }
 
-function openAuthPage(mode = 'login', pendingAfterAuth = null, pushUrl = true) {
-  state.pendingAfterAuth = pendingAfterAuth;
-  setAuthMode(mode);
-
-  const rememberedEmail = (() => {
-    try {
-      return localStorage.getItem('seatsync_remembered_email') || '';
-    } catch {
-      return '';
-    }
-  })();
-  const emailInput = document.getElementById('login-email');
-  if (rememberedEmail && !emailInput.value) {
-    emailInput.value = rememberedEmail;
-  }
-
-  document.getElementById('main-navbar').classList.add('hidden');
-  document.getElementById('view-events').classList.add('hidden');
-  document.getElementById('view-organise').classList.add('hidden');
-  document.getElementById('view-my-bookings').classList.add('hidden');
-  document.getElementById('view-auth').classList.remove('hidden');
-
-  if (pushUrl) {
-    const targetPath = mode === 'signup' ? '/signup' : '/login';
-    if (window.location.pathname !== targetPath) {
-      history.pushState({ view: 'auth', mode }, '', targetPath);
-    }
-  }
-}
-
-function setView(navName, pushUrl = true) {
-  if ((navName === 'organise' || navName === 'my-bookings') && !state.user) {
-    openAuthPage('login', navName);
-    showToast('Please log in or sign up first.', 'err');
-    return;
-  }
-
-  state.activeNav = navName;
-  document.getElementById('view-auth').classList.add('hidden');
-  document.getElementById('main-navbar').classList.remove('hidden');
-
-  document.querySelectorAll('.nav-link').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.nav === navName);
+function setTab(tab) {
+  state.activeTab = tab;
+  document.querySelectorAll('.side-nav-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
   });
-  document.getElementById('view-events').classList.toggle('hidden', navName !== 'events');
-  document.getElementById('view-organise').classList.toggle('hidden', navName !== 'organise');
-  document.getElementById('view-my-bookings').classList.toggle('hidden', navName !== 'my-bookings');
-
-  if (pushUrl && (window.location.pathname === '/login' || window.location.pathname === '/signup')) {
-    history.pushState({ view: navName }, '', '/');
-  }
+  document.getElementById('tab-events').classList.toggle('hidden', tab !== 'events');
+  document.getElementById('tab-my-bookings').classList.toggle('hidden', tab !== 'my-bookings');
 }
 
-function renderAuthControls() {
+function renderScreen() {
   const signedIn = Boolean(state.user);
-  document.getElementById('guest-actions').classList.toggle('hidden', signedIn);
-  document.getElementById('user-actions').classList.toggle('hidden', !signedIn);
+  document.getElementById('auth-screen').classList.toggle('hidden', signedIn);
+  document.getElementById('dashboard-screen').classList.toggle('hidden', !signedIn);
+
   if (signedIn) {
-    document.getElementById('user-badge').textContent = state.user.name;
+    document.getElementById('sidebar-avatar').textContent = getEmailInitials(state.user.email);
+    const emailEl = document.getElementById('sidebar-email');
+    emailEl.textContent = state.user.email;
+    emailEl.title = state.user.email;
   }
 }
 
-function renderSeatRace() {
-  document.getElementById('stat-total-seats').textContent = Number(state.stats.totalSeats || 0).toLocaleString();
-  document.getElementById('stat-booked').textContent = Number(state.stats.booked || 0).toLocaleString();
-  document.getElementById('stat-on-hold').textContent = Number(state.stats.onHold || 0).toLocaleString();
+function renderKpis() {
+  const totalAvailable = state.events.reduce((s, e) => s + e.available, 0);
+  const totalOnHold = state.events.reduce((s, e) => s + e.active_holds, 0);
+  const soldOutCount = state.events.filter((e) => e.available <= 0).length;
 
-  const featured = state.events.find((e) => e.available > 0) || state.events[0] || null;
-  if (featured) {
-    document.getElementById('featured-seats-text').textContent =
-      featured.available > 0 ? `${featured.available} seats left` : 'Sold Out';
-    document.getElementById('featured-date').textContent = formatDateShort(featured.starts_at);
-    document.getElementById('featured-venue').textContent = featured.venue || 'Live Venue';
-    document.getElementById('featured-cta-btn').dataset.eventId = featured.id;
-  }
+  document.getElementById('kpi-available').textContent = totalAvailable.toLocaleString();
+  document.getElementById('kpi-events').textContent = String(state.events.length);
+  document.getElementById('kpi-holds').textContent = totalOnHold.toLocaleString();
+  document.getElementById('kpi-soldout').textContent = String(soldOutCount);
+  const mins = Math.max(1, Math.round(state.holdTtlSeconds / 60));
+  document.getElementById('hold-ttl-note').textContent =
+    state.holdTtlSeconds % 60 === 0
+      ? `Holds last ${mins} minute${mins === 1 ? '' : 's'}`
+      : `Holds last ${state.holdTtlSeconds}s`;
 }
 
-function renderActiveHoldsBanner() {
-  const banner = document.getElementById('active-holds-banner');
-  const list = document.getElementById('active-holds-list');
-  const activeHolds = state.user
-    ? state.holds.filter(
-        (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now(),
-      )
-    : [];
+function renderActiveHoldsStrip() {
+  const strip = document.getElementById('active-holds-strip');
+  const container = document.getElementById('active-holds-cards');
+  const active = state.holds.filter(
+    (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now(),
+  );
 
-  if (activeHolds.length === 0) {
-    banner.classList.add('hidden');
-    list.innerHTML = '';
+  if (active.length === 0) {
+    strip.classList.add('hidden');
+    container.innerHTML = '';
     return;
   }
 
-  banner.classList.remove('hidden');
-  list.innerHTML = activeHolds
+  strip.classList.remove('hidden');
+  container.innerHTML = active
     .map((h) => {
       const idemKey = getOrCreateIdempotencyKey(h.id);
       return `
-        <article class="hold-card">
-          <div class="list-item-head">
-            <strong>${escapeHtml(h.event_name)}</strong>
-            <span class="countdown" data-expires-at="${escapeHtml(h.expires_at)}">${formatRemaining(h.expires_at)}</span>
+        <div class="hold-item-card">
+          <div class="hold-top-row">
+            <strong>${escapeHtml(h.event_name)} (${h.quantity} seat${h.quantity === 1 ? '' : 's'})</strong>
+            ${ringMarkup(h.expires_at)}
           </div>
-          <div class="muted">${h.quantity} seat${h.quantity === 1 ? '' : 's'} held &bull; Confirm before expiry</div>
           <div class="mono">Idempotency-Key: ${escapeHtml(idemKey)}</div>
-          <div class="actions-row">
-            <button class="btn btn-lime-pill btn-sm" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">
-              Confirm Booking
-            </button>
-            <button class="btn btn-danger-pill btn-sm" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">
-              Cancel Hold
-            </button>
+          <div class="btn-row">
+            <button class="btn-sm-emerald" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm booking</button>
+            <button class="btn-sm-danger" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Cancel hold</button>
           </div>
-        </article>
+        </div>
       `;
     })
     .join('');
@@ -254,81 +201,89 @@ function renderActiveHoldsBanner() {
 
 function renderEvents() {
   const grid = document.getElementById('events-grid');
-  const q = state.searchQuery.trim().toLowerCase();
-  const filtered = q
-    ? state.events.filter((ev) =>
-        `${ev.name} ${ev.venue} ${ev.description}`.toLowerCase().includes(q),
-      )
-    : state.events;
-
-  if (filtered.length === 0) {
+  if (state.events.length === 0) {
     grid.innerHTML =
-      '<div class="glass-panel"><p class="muted">No matching events found. Try clearing your search or publish a new event.</p></div>';
+      '<div class="kpi-card"><p class="muted">No events yet. Click <strong>+ Create event</strong> to publish one.</p></div>';
     return;
   }
 
-  grid.innerHTML = filtered
-    .map((ev) => {
+  grid.innerHTML = state.events
+    .map((ev, idx) => {
       const soldOut = ev.available <= 0;
-      const imgSrc = pickEventImage(ev);
-      const badgeHtml = soldOut
-        ? '<span class="event-badge badge-soldout">Sold Out</span>'
-        : `<span class="event-badge badge-left">${ev.available} left</span>`;
+      const isOrganizer = state.user && ev.organizer_id === state.user.id;
+      const gradClass = `grad-${idx % 6}`;
+      const mono = getMonogram(ev.name);
 
-      const actionHtml = state.user
-        ? `
-          <form class="hold-inline-form" data-event-id="${escapeHtml(ev.id)}">
-            <input
-              type="number"
-              name="quantity"
-              min="1"
-              max="${Math.max(1, ev.available)}"
-              step="1"
-              value="1"
-              ${soldOut ? 'disabled' : ''}
-              aria-label="Seat quantity"
-            />
-            <button type="submit" class="btn btn-lime-pill btn-sm btn-full" ${soldOut ? 'disabled' : ''}>
-              ${soldOut ? 'Sold Out' : `Hold (${state.holdTtlSeconds}s)`}
-            </button>
-          </form>
-        `
-        : `
-          <div class="hold-inline-form">
-            <button
-              type="button"
-              class="btn ${soldOut ? 'btn-outline-pill' : 'btn-lime-pill'} btn-sm btn-full"
-              data-action="prompt-book"
-              ${soldOut ? 'disabled' : ''}
-            >
-              ${soldOut ? 'Sold Out' : 'Hold Seat →'}
-            </button>
-          </div>
-        `;
+      let badgeHtml = `<span class="banner-pill pill-dark">${ev.capacity} seats</span>`;
+      if (soldOut) {
+        badgeHtml = '<span class="banner-pill pill-soldout">Sold out</span>';
+      } else if (ev.available <= 5) {
+        badgeHtml = `<span class="banner-pill pill-low">Only ${ev.available} left</span>`;
+      }
+
+      const bookedPct = ev.capacity > 0 ? (ev.confirmed_bookings / ev.capacity) * 100 : 0;
+      const holdPct = ev.capacity > 0 ? (ev.active_holds / ev.capacity) * 100 : 0;
+      const qty = state.quantities[ev.id] ?? 1;
 
       return `
-        <article class="event-card" id="event-card-${escapeHtml(ev.id)}">
-          <div class="event-thumb-wrap">
-            <img src="${imgSrc}" alt="${escapeHtml(ev.name)}" class="event-thumb" />
+        <article class="event-card">
+          <div class="event-banner ${gradClass}">
             ${badgeHtml}
+            <span class="banner-mono" aria-hidden="true">${escapeHtml(mono)}</span>
           </div>
           <div class="event-body">
-            <h3 class="event-title">${escapeHtml(ev.name)}</h3>
-            <div class="event-meta-row">
-              <span>
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-                ${escapeHtml(formatDateShort(ev.starts_at))}
-              </span>
-              <span>
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>
-                ${escapeHtml(ev.venue || 'TBA')}
-              </span>
+            <div>
+              <h3 class="event-title">${escapeHtml(ev.name)}</h3>
+              <div class="event-meta">
+                ${ev.capacity} seats${isOrganizer ? ' &middot; you organise this' : ''}
+              </div>
             </div>
-            <div class="event-reconcile">
-              <span>Held: ${ev.active_holds} &bull; Booked: ${ev.confirmed_bookings}</span>
-              <span>${ev.reconciled ? '✓ Reconciled' : 'Check'}</span>
+
+            <div class="event-stats-box">
+              <div>
+                <div class="es-val es-booked">${ev.confirmed_bookings}</div>
+                <div class="es-lbl">Booked</div>
+              </div>
+              <div>
+                <div class="es-val es-hold">${ev.active_holds}</div>
+                <div class="es-lbl">On hold</div>
+              </div>
+              <div>
+                <div class="es-val ${soldOut ? 'es-zero' : 'es-avail'}">${ev.available}</div>
+                <div class="es-lbl">Available</div>
+              </div>
             </div>
-            ${actionHtml}
+
+            <div class="dual-bar" title="Booked: ${ev.confirmed_bookings}, On hold: ${ev.active_holds}, Available: ${ev.available}">
+              <div class="bar-booked" style="width: ${bookedPct.toFixed(2)}%"></div>
+              <div class="bar-hold" style="width: ${holdPct.toFixed(2)}%"></div>
+            </div>
+
+            <div class="hold-controls">
+              <div class="stepper">
+                <button class="step-btn" type="button" data-step="dec" data-event-id="${escapeHtml(ev.id)}" ${soldOut ? 'disabled' : ''}>&minus;</button>
+                <input
+                  class="step-input"
+                  type="number"
+                  min="1"
+                  max="100000"
+                  value="${qty}"
+                  data-qty-input="${escapeHtml(ev.id)}"
+                  ${soldOut ? 'disabled' : ''}
+                  aria-label="Quantity"
+                />
+                <button class="step-btn" type="button" data-step="inc" data-event-id="${escapeHtml(ev.id)}" ${soldOut ? 'disabled' : ''}>+</button>
+              </div>
+              <button
+                class="btn-hold-seats"
+                type="button"
+                data-action="hold-seats"
+                data-event-id="${escapeHtml(ev.id)}"
+                ${soldOut ? 'disabled' : ''}
+              >
+                ${soldOut ? 'Sold out' : 'Hold seats'}
+              </button>
+            </div>
           </div>
         </article>
       `;
@@ -336,35 +291,33 @@ function renderEvents() {
     .join('');
 }
 
-function renderMyActivity() {
+function renderMyBookings() {
   const bookingsEl = document.getElementById('my-bookings-list');
   const holdsEl = document.getElementById('my-holds-list');
 
-  if (!state.user) return;
-
   if (state.bookings.length === 0) {
-    bookingsEl.innerHTML = '<p class="muted">You have no bookings yet.</p>';
+    bookingsEl.innerHTML = '<p class="muted">No bookings yet. Hold seats on an event and confirm them.</p>';
   } else {
     bookingsEl.innerHTML = state.bookings
       .map((b) => {
         const isConfirmed = b.status === 'CONFIRMED';
         return `
-          <div class="list-item">
-            <div class="list-item-head">
+          <div class="hold-item-card">
+            <div class="hold-top-row">
               <strong>${escapeHtml(b.event_name)}</strong>
-              <span class="status-pill status-${escapeHtml(b.status.toLowerCase())}">${escapeHtml(b.status)}</span>
+              <span class="status-tag st-${escapeHtml(b.status.toLowerCase())}">${escapeHtml(b.status)}</span>
             </div>
-            <div class="muted">${b.quantity} seat${b.quantity === 1 ? '' : 's'} &bull; ${escapeHtml(b.event_venue || 'TBA')} &bull; ${escapeHtml(formatDateShort(b.event_starts_at))}</div>
+            <div class="muted">${b.quantity} seat${b.quantity === 1 ? '' : 's'}</div>
             <div class="mono">Booking: ${escapeHtml(b.id)}</div>
             <div class="mono">Idempotency-Key: ${escapeHtml(b.idempotency_key)}</div>
-            <div class="actions-row">
+            <div class="btn-row">
               ${
                 isConfirmed
-                  ? `<button class="btn btn-danger-pill btn-sm" data-action="cancel-booking" data-id="${escapeHtml(b.id)}">Cancel Booking</button>`
+                  ? `<button class="btn-sm-danger" data-action="cancel-booking" data-id="${escapeHtml(b.id)}">Cancel booking</button>`
                   : ''
               }
-              <button class="btn btn-outline-pill btn-sm" data-action="replay-confirm" data-hold-id="${escapeHtml(b.hold_id)}" data-key="${escapeHtml(b.idempotency_key)}">
-                Retry Confirm (G3)
+              <button class="btn-sm-ghost" data-action="replay-confirm" data-hold-id="${escapeHtml(b.hold_id)}" data-key="${escapeHtml(b.idempotency_key)}">
+                Retry confirm (G3)
               </button>
             </div>
           </div>
@@ -380,26 +333,23 @@ function renderMyActivity() {
       .map((h) => {
         const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now();
         return `
-          <div class="list-item">
-            <div class="list-item-head">
+          <div class="hold-item-card">
+            <div class="hold-top-row">
               <strong>${escapeHtml(h.event_name)}</strong>
-              <span class="status-pill status-${escapeHtml(h.status.toLowerCase())}">${escapeHtml(h.status)}</span>
-            </div>
-            <div class="muted">
-              ${h.quantity} seat${h.quantity === 1 ? '' : 's'} &bull;
               ${
                 isActive
-                  ? `Expires in <span class="countdown" data-expires-at="${escapeHtml(h.expires_at)}">${formatRemaining(h.expires_at)}</span>`
-                  : formatDateShort(h.created_at)
+                  ? ringMarkup(h.expires_at)
+                  : `<span class="status-tag st-${escapeHtml(h.status.toLowerCase())}">${escapeHtml(h.status)}</span>`
               }
             </div>
+            <div class="muted">${h.quantity} seat${h.quantity === 1 ? '' : 's'}</div>
             <div class="mono">Hold: ${escapeHtml(h.id)}</div>
             ${
               isActive
                 ? `
-              <div class="actions-row">
-                <button class="btn btn-lime-pill btn-sm" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm</button>
-                <button class="btn btn-danger-pill btn-sm" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Cancel Hold</button>
+              <div class="btn-row">
+                <button class="btn-sm-emerald" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm</button>
+                <button class="btn-sm-danger" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Cancel hold</button>
               </div>
             `
                 : ''
@@ -411,36 +361,24 @@ function renderMyActivity() {
   }
 }
 
+let refreshing = false;
 async function refreshAllData() {
-  if (state.user) {
+  if (!state.user || refreshing) return;
+  refreshing = true;
+  try {
     const [eventsData, myData] = await Promise.all([api('/api/events'), api('/api/my/bookings')]);
     state.events = eventsData.events || [];
     state.holdTtlSeconds = eventsData.holdTtlSeconds || 120;
-    state.stats = state.events.reduce(
-      (acc, ev) => {
-        acc.totalSeats += ev.capacity;
-        acc.booked += ev.confirmed_bookings;
-        acc.onHold += ev.active_holds;
-        acc.available += ev.available;
-        return acc;
-      },
-      { totalSeats: 0, booked: 0, onHold: 0, available: 0 },
-    );
     state.holds = myData.holds || [];
     state.bookings = myData.bookings || [];
-  } else {
-    const pub = await api('/api/public/showcase');
-    state.events = pub.events || [];
-    state.stats = pub.stats || { totalSeats: 0, booked: 0, onHold: 0, available: 0 };
-    state.holdTtlSeconds = pub.holdTtlSeconds || 120;
-    state.holds = [];
-    state.bookings = [];
-  }
 
-  renderSeatRace();
-  renderActiveHoldsBanner();
-  renderEvents();
-  renderMyActivity();
+    renderKpis();
+    renderActiveHoldsStrip();
+    renderEvents();
+    renderMyBookings();
+  } finally {
+    refreshing = false;
+  }
 }
 
 async function handleConfirmHold(holdId, explicitKey) {
@@ -452,130 +390,38 @@ async function handleConfirmHold(holdId, explicitKey) {
   if (res.idempotentReplay) {
     showToast(`Idempotent replay: returned booking ${res.booking.id.slice(0, 8)}...`);
   } else {
-    showToast(`Booking confirmed for ${res.booking.quantity} seat${res.booking.quantity === 1 ? '' : 's'}!`);
+    showToast(`Booking confirmed (${res.booking.quantity} seat${res.booking.quantity === 1 ? '' : 's'})`);
   }
   await refreshAllData();
 }
 
-async function handleCancelHold(holdId) {
-  await api(`/api/holds/${encodeURIComponent(holdId)}/cancel`, { method: 'POST' });
-  showToast('Hold cancelled and seats returned to inventory.');
-  await refreshAllData();
-}
-
-async function handleCancelBooking(bookingId) {
-  await api(`/api/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' });
-  showToast('Booking cancelled and seats returned to inventory.');
-  await refreshAllData();
-}
-
 function wireEvents() {
-  document.getElementById('brand-home').addEventListener('click', (e) => {
-    e.preventDefault();
-    setView('events');
+  document.getElementById('to-signup-btn').addEventListener('click', () => {
+    setAuthMode('signup');
+    history.replaceState({}, '', '/signup');
   });
 
-  document.getElementById('auth-brand-home').addEventListener('click', (e) => {
-    e.preventDefault();
-    setView('events');
-  });
-
-  document.getElementById('back-to-home-btn').addEventListener('click', () => {
-    setView('events');
-  });
-
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    const html = document.documentElement;
-    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    html.setAttribute('data-theme', next);
-  });
-
-  document.getElementById('open-login-btn').addEventListener('click', () => openAuthPage('login'));
-  document.getElementById('open-signup-btn').addEventListener('click', () => openAuthPage('signup'));
-
-  document.getElementById('auth-switch-btn').addEventListener('click', () => {
-    const nextMode = state.authMode === 'login' ? 'signup' : 'login';
-    setAuthMode(nextMode);
-    history.replaceState({ view: 'auth', mode: nextMode }, '', nextMode === 'signup' ? '/signup' : '/login');
-  });
-
-  document.querySelectorAll('.eye-toggle').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const input = document.getElementById(btn.dataset.togglePw);
-      if (!input) return;
-      input.type = input.type === 'password' ? 'text' : 'password';
-    });
-  });
-
-  document.getElementById('forgot-pw-btn').addEventListener('click', () => {
-    showToast('Password reset is unavailable in demo mode — create a new account via Sign up.');
-  });
-
-  document.querySelectorAll('[data-nav]').forEach((btn) => {
-    btn.addEventListener('click', () => setView(btn.dataset.nav));
-  });
-
-  document.getElementById('hero-search-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    state.searchQuery = document.getElementById('search-input').value;
-    renderEvents();
-    document.getElementById('upcoming-events').scrollIntoView({ behavior: 'smooth' });
-  });
-
-  document.getElementById('search-input').addEventListener('input', (e) => {
-    state.searchQuery = e.target.value;
-    renderEvents();
-  });
-
-  document.getElementById('view-all-btn').addEventListener('click', () => {
-    state.searchQuery = '';
-    document.getElementById('search-input').value = '';
-    renderEvents();
-  });
-
-  document.getElementById('featured-cta-btn').addEventListener('click', (e) => {
-    if (!state.user) {
-      openAuthPage('login');
-      showToast('Sign in or create an account to hold seats.');
-      return;
-    }
-    const id = e.currentTarget.dataset.eventId;
-    const card = id ? document.getElementById(`event-card-${id}`) : null;
-    if (card) {
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+  document.getElementById('to-login-btn').addEventListener('click', () => {
+    setAuthMode('login');
+    history.replaceState({}, '', '/login');
   });
 
   document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
-    const email = String(fd.get('email') || '').trim();
-    const remember = document.getElementById('remember-me').checked;
-
     try {
       const data = await api('/api/auth/login', {
         method: 'POST',
         body: JSON.stringify({
-          email,
+          email: fd.get('email'),
           password: fd.get('password'),
         }),
       });
-      try {
-        if (remember) {
-          localStorage.setItem('seatsync_remembered_email', email);
-        } else {
-          localStorage.removeItem('seatsync_remembered_email');
-        }
-      } catch {
-        // ignore storage errors
-      }
       state.user = data.user;
-      const target = state.pendingAfterAuth || 'events';
-      state.pendingAfterAuth = null;
-      renderAuthControls();
+      renderScreen();
+      setTab('events');
+      history.replaceState({}, '', '/');
       await refreshAllData();
-      setView(target);
-      showToast(`Signed in as ${data.user.name}`);
     } catch (err) {
       showToast(err.message, 'err');
     }
@@ -588,18 +434,16 @@ function wireEvents() {
       const data = await api('/api/auth/signup', {
         method: 'POST',
         body: JSON.stringify({
-          name: fd.get('name'),
           email: fd.get('email'),
           password: fd.get('password'),
         }),
       });
       state.user = data.user;
-      const target = state.pendingAfterAuth || 'events';
-      state.pendingAfterAuth = null;
-      renderAuthControls();
+      renderScreen();
+      setTab('events');
+      history.replaceState({}, '', '/');
       await refreshAllData();
-      setView(target);
-      showToast(`Welcome, ${data.user.name}!`);
+      showToast('Account created');
     } catch (err) {
       showToast(err.message, 'err');
     }
@@ -612,120 +456,130 @@ function wireEvents() {
       // ignore
     }
     state.user = null;
-    renderAuthControls();
-    setView('events');
-    await refreshAllData();
+    state.events = [];
+    state.holds = [];
+    state.bookings = [];
+    renderScreen();
+    setAuthMode('login');
+  });
+
+  document.querySelectorAll('.side-nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => setTab(btn.dataset.tab));
+  });
+
+  document.getElementById('back-to-events-btn').addEventListener('click', () => setTab('events'));
+
+  document.getElementById('toggle-create-btn').addEventListener('click', () => {
+    document.getElementById('new-event-drawer').classList.toggle('hidden');
   });
 
   document.getElementById('create-event-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
-    const startsRaw = String(fd.get('startsAt') || '').trim();
-    const startsAt = startsRaw ? new Date(startsRaw).toISOString() : undefined;
-
     try {
       const data = await api('/api/events', {
         method: 'POST',
         body: JSON.stringify({
           name: fd.get('name'),
-          venue: fd.get('venue'),
-          startsAt,
           capacity: Number(fd.get('capacity')),
-          description: fd.get('description'),
         }),
       });
       form.reset();
-      showToast(`Published "${data.event.name}" (${data.event.capacity} seats).`);
-      setView('events');
+      form.querySelector('input[name="capacity"]').value = '250';
+      document.getElementById('new-event-drawer').classList.add('hidden');
+      showToast(`Created "${data.event.name}" (${data.event.capacity} seats)`);
       await refreshAllData();
     } catch (err) {
       showToast(err.message, 'err');
     }
   });
 
-  document.getElementById('events-grid').addEventListener('submit', async (e) => {
-    const form = e.target.closest('.hold-inline-form');
-    if (!form) return;
-    e.preventDefault();
-    if (!state.user) {
-      openAuthPage('login');
-      return;
-    }
-    const eventId = form.dataset.eventId;
-    const quantity = Number(new FormData(form).get('quantity'));
-    try {
-      const data = await api(`/api/events/${encodeURIComponent(eventId)}/holds`, {
-        method: 'POST',
-        body: JSON.stringify({ quantity }),
-      });
-      getOrCreateIdempotencyKey(data.hold.id);
-      showToast(`Held ${quantity} seat${quantity === 1 ? '' : 's'} for ${state.holdTtlSeconds}s!`);
-      await refreshAllData();
-    } catch (err) {
-      showToast(err.message, 'err');
-      await refreshAllData();
+  document.getElementById('events-grid').addEventListener('input', (e) => {
+    const input = e.target.closest('input[data-qty-input]');
+    if (!input) return;
+    const eventId = input.dataset.qtyInput;
+    const parsed = Number(input.value);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      state.quantities[eventId] = Math.floor(parsed);
     }
   });
 
   document.body.addEventListener('click', async (e) => {
-    const btn = e.target.closest('button[data-action]');
-    if (!btn) return;
-    const action = btn.dataset.action;
-
-    if (action === 'prompt-book') {
-      openAuthPage('login');
+    const stepBtn = e.target.closest('button[data-step]');
+    if (stepBtn) {
+      const eventId = stepBtn.dataset.eventId;
+      const input = document.querySelector(`input[data-qty-input="${CSS.escape(eventId)}"]`);
+      const current = Number(input?.value || state.quantities[eventId] || 1);
+      const next = stepBtn.dataset.step === 'inc' ? current + 1 : Math.max(1, current - 1);
+      state.quantities[eventId] = next;
+      if (input) input.value = String(next);
       return;
     }
 
-    btn.disabled = true;
+    const actionBtn = e.target.closest('button[data-action]');
+    if (!actionBtn) return;
+    const action = actionBtn.dataset.action;
+    actionBtn.disabled = true;
+
     try {
-      if (action === 'confirm-hold') {
-        await handleConfirmHold(btn.dataset.id);
+      if (action === 'hold-seats') {
+        const eventId = actionBtn.dataset.eventId;
+        const input = document.querySelector(`input[data-qty-input="${CSS.escape(eventId)}"]`);
+        const quantity = Number(input?.value ?? state.quantities[eventId] ?? 1);
+        const res = await api(`/api/events/${encodeURIComponent(eventId)}/holds`, {
+          method: 'POST',
+          body: JSON.stringify({ quantity }),
+        });
+        getOrCreateIdempotencyKey(res.hold.id);
+        state.quantities[eventId] = 1;
+        showToast(`Held ${quantity} seat${quantity === 1 ? '' : 's'} for ${state.holdTtlSeconds}s`);
+        await refreshAllData();
+      } else if (action === 'confirm-hold') {
+        await handleConfirmHold(actionBtn.dataset.id);
       } else if (action === 'cancel-hold') {
-        await handleCancelHold(btn.dataset.id);
+        await api(`/api/holds/${encodeURIComponent(actionBtn.dataset.id)}/cancel`, { method: 'POST' });
+        showToast('Hold cancelled — seats returned');
+        await refreshAllData();
       } else if (action === 'cancel-booking') {
-        await handleCancelBooking(btn.dataset.id);
+        await api(`/api/bookings/${encodeURIComponent(actionBtn.dataset.id)}/cancel`, { method: 'POST' });
+        showToast('Booking cancelled — seats returned');
+        await refreshAllData();
       } else if (action === 'replay-confirm') {
-        await handleConfirmHold(btn.dataset.holdId, btn.dataset.key);
+        await handleConfirmHold(actionBtn.dataset.holdId, actionBtn.dataset.key);
       }
     } catch (err) {
-      showToast(err.message, 'err');
+      showToast(err.message.toLowerCase(), 'err');
       await refreshAllData();
     } finally {
-      btn.disabled = false;
+      actionBtn.disabled = false;
     }
   });
 
-  ['refresh-holds-btn', 'my-refresh-btn'].forEach((id) => {
-    document.getElementById(id).addEventListener('click', () => {
-      refreshAllData().catch((err) => showToast(err.message, 'err'));
-    });
-  });
-
-  window.addEventListener('popstate', () => {
-    const p = window.location.pathname;
-    if (!state.user && p === '/login') {
-      openAuthPage('login', null, false);
-    } else if (!state.user && p === '/signup') {
-      openAuthPage('signup', null, false);
-    } else {
-      setView('events', false);
-    }
-  });
-
+  // Smooth 1s countdown rings
   setInterval(() => {
     if (!state.user) return;
-    let expiredNow = false;
-    document.querySelectorAll('.countdown[data-expires-at]').forEach((el) => {
-      const text = formatRemaining(el.dataset.expiresAt);
-      el.textContent = text;
-      if (text === '00:00') expiredNow = true;
+    let expiredJustNow = false;
+    const circ = 2 * Math.PI * 10;
+    document.querySelectorAll('.ring-wrap[data-expires-at]').forEach((wrap) => {
+      const { text, ratio } = formatRemaining(wrap.dataset.expiresAt);
+      const textEl = wrap.querySelector('.countdown-text');
+      const circleEl = wrap.querySelector('.ring-progress');
+      if (textEl) textEl.textContent = text;
+      if (circleEl) circleEl.setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
+      if (text === '00:00') expiredJustNow = true;
     });
-    if (expiredNow) {
+    if (expiredJustNow) {
       refreshAllData().catch(() => {});
     }
   }, 1000);
+
+  // Live 3s auto-refresh matching "Live · refreshes every 3s"
+  setInterval(() => {
+    if (state.user && !document.hidden) {
+      refreshAllData().catch(() => {});
+    }
+  }, 3000);
 }
 
 async function bootstrap() {
@@ -736,14 +590,13 @@ async function bootstrap() {
   } catch {
     state.user = null;
   }
-  renderAuthControls();
-  await refreshAllData();
 
-  const path = window.location.pathname;
-  if (!state.user && path === '/login') {
-    openAuthPage('login', null, false);
-  } else if (!state.user && path === '/signup') {
-    openAuthPage('signup', null, false);
+  renderScreen();
+  if (state.user) {
+    setTab('events');
+    await refreshAllData();
+  } else {
+    setAuthMode(window.location.pathname === '/signup' ? 'signup' : 'login');
   }
 }
 

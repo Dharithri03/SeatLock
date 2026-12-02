@@ -36,42 +36,71 @@ export async function seedDemoDataIfEmpty(
     demoGuest = { id: createdGuest.user.id };
   }
 
-  await bookingService.createEvent({
-    organizerId: organizer.id,
-    name: 'Indie Vibes Concert',
-    venue: 'Bangalore',
-    startsAt: '2026-12-20T19:00:00.000Z',
-    capacity: 342,
-    description: 'High-energy live music festival night with limited floor & balcony passes.',
-  });
+  const reserve = async (eventId: string, qty: number, confirm: boolean, keySuffix: string) => {
+    const hold = await bookingService.createHold({
+      eventId,
+      userId: demoGuest!.id,
+      quantity: qty,
+    });
+    if (confirm) {
+      await bookingService.confirmHold({
+        holdId: hold.hold.id,
+        userId: demoGuest!.id,
+        idempotencyKey: `seed-${eventId}-${keySuffix}`,
+      });
+    }
+  };
 
-  await bookingService.createEvent({
+  const comedy = await bookingService.createEvent({
     organizerId: organizer.id,
-    name: 'React Mastery Workshop',
+    name: 'Stand-up Comedy Night',
+    venue: 'Hyderabad',
+    capacity: 60,
+  });
+  await reserve(comedy.id, 9, true, 'booked');
+
+  const sunburn = await bookingService.createEvent({
+    organizerId: organizer.id,
+    name: 'Sunburn Arena — Hyderabad',
+    venue: 'Hyderabad',
+    capacity: 800,
+  });
+  await reserve(sunburn.id, 512, true, 'booked');
+  await reserve(sunburn.id, 37, false, 'held');
+
+  const hackathon = await bookingService.createEvent({
+    organizerId: organizer.id,
+    name: 'Campus Hackathon 2026',
+    venue: 'Auditorium',
+    capacity: 120,
+  });
+  await reserve(hackathon.id, 41, true, 'booked');
+  await reserve(hackathon.id, 6, false, 'held');
+
+  const bus = await bookingService.createEvent({
+    organizerId: organizer.id,
+    name: 'Hyderabad -> Tirupati overnight bus',
+    venue: 'Sleeper Coach',
+    capacity: 40,
+  });
+  await reserve(bus.id, 35, true, 'booked');
+  await reserve(bus.id, 2, false, 'held');
+
+  const workshop = await bookingService.createEvent({
+    organizerId: organizer.id,
+    name: 'Python Workshop — FastAPI basics',
     venue: 'Online',
-    startsAt: '2026-12-21T14:00:00.000Z',
-    capacity: 48,
-    description: 'Hands-on frontend architecture, performance, and concurrent UI patterns.',
+    capacity: 30,
   });
+  await reserve(workshop.id, 12, true, 'booked');
+  await reserve(workshop.id, 4, false, 'held');
 
-  const busEvent = await bookingService.createEvent({
+  const jazz = await bookingService.createEvent({
     organizerId: organizer.id,
-    name: 'Hyderabad to Bangalore Premium Bus',
-    venue: 'Bus',
-    startsAt: '2026-12-22T22:00:00.000Z',
-    capacity: 32,
-    description: 'Overnight luxury sleeper coach with reserved window & aisle berths.',
+    name: 'Friday Jazz Night',
+    venue: 'Downtown Lounge',
+    capacity: 5,
   });
-
-  // Confirm all 32 seats on the express bus so the showcase mirrors a sold-out rush event.
-  const busHold = await bookingService.createHold({
-    eventId: busEvent.id,
-    userId: demoGuest.id,
-    quantity: 32,
-  });
-  await bookingService.confirmHold({
-    holdId: busHold.hold.id,
-    userId: demoGuest.id,
-    idempotencyKey: `seed-bus-confirm-${busEvent.id}`,
-  });
+  await reserve(jazz.id, 2, true, 'booked');
+  await reserve(jazz.id, 3, false, 'held');
 }

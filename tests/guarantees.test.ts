@@ -50,6 +50,13 @@ describe('Booking Guarantees G2, G3, G4, G5 & Auth', () => {
       body: { email: 'alice@example.com', password: 'wrong-password' },
     });
     assert.equal(badLogin.status, 401);
+
+    const noNameSignup = await requestJson(harness, '/api/auth/signup', {
+      method: 'POST',
+      body: { email: 'noname@example.com', password: 'password123' },
+    });
+    assert.equal(noNameSignup.status, 201);
+    assert.equal(noNameSignup.body.user.name, 'noname');
     void baseUrl;
   });
 

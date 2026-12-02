@@ -28,13 +28,20 @@ export class AuthService {
   ) {}
 
   async signup(input: {
-    name: string;
+    name?: string;
     email: string;
     password: string;
   }): Promise<{ user: PublicUser; token: string }> {
-    const name = typeof input.name === 'string' ? input.name.trim() : '';
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const password = typeof input.password === 'string' ? input.password : '';
+    const rawName = typeof input.name === 'string' ? input.name.trim() : '';
+    const derivedName = (email.split('@')[0] || 'User').replace(/[^a-zA-Z0-9._-]/g, '') || 'User';
+    const name =
+      input.name === undefined
+        ? derivedName.length >= 2
+          ? derivedName.slice(0, 80)
+          : `${derivedName} User`
+        : rawName;
 
     if (name.length < 2 || name.length > 80) {
       throw AppError.badRequest('Name must be between 2 and 80 characters');

@@ -1,476 +1,282 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SeatSync — Live Event &amp; Seat Booking</title>
+  <title>SeatLock — Every seat counted. Never one more.</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div class="page-bg">
-    <!-- Top Navigation Bar (hidden on full-screen Auth page) -->
-    <header id="main-navbar" class="navbar">
-      <div class="nav-inner">
-        <a href="/" id="brand-home" class="brand" aria-label="SeatSync home">
-          <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5v-2Z" fill="#bef227"/>
-              <path d="M9.5 9v6M14.5 9v6" stroke="#0b0d12" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.5"/>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH SPLIT SCREEN (Logged Out) -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-left">
+      <div class="auth-glow" aria-hidden="true"></div>
+
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+            <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
+            <circle cx="12" cy="12" r="2"/>
+          </svg>
+        </span>
+        <span class="brand-text">SeatLock</span>
+      </div>
+
+      <div class="auth-copy">
+        <h1 class="auth-headline">
+          Every seat counted.<br />
+          <span class="grad-text">Never one more.</span>
+        </h1>
+        <p class="auth-sub">
+          Hold seats for two minutes, confirm when you’re ready. If you don’t, they go back to everyone else.
+        </p>
+
+        <div class="guarantee-list">
+          <div class="guarantee-card">
+            <span class="g-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round">
+                <rect x="5" y="11" width="14" height="9" rx="2"/>
+                <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
+              </svg>
+            </span>
+            <div>
+              <div class="g-title">No oversell</div>
+              <div class="g-desc">The database refuses the seat that doesn’t exist.</div>
+            </div>
+          </div>
+
+          <div class="guarantee-card">
+            <span class="g-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="8"/>
+                <path d="M12 8v4l2.5 2"/>
+              </svg>
+            </span>
+            <div>
+              <div class="g-title">Holds expire on their own</div>
+              <div class="g-desc">Unconfirmed seats return after the timer.</div>
+            </div>
+          </div>
+
+          <div class="guarantee-card">
+            <span class="g-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <path d="M21 4v5h-5"/>
+              </svg>
+            </span>
+            <div>
+              <div class="g-title">Retry-safe confirm</div>
+              <div class="g-desc">Double-click or bad network — still one booking.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-divider" aria-hidden="true"></div>
+
+    <div class="auth-right">
+      <div class="auth-right-glow" aria-hidden="true"></div>
+
+      <!-- Login Form -->
+      <div id="login-box" class="auth-form-box">
+        <h2>Welcome back</h2>
+        <p class="auth-form-sub">Log in to see events and your bookings.</p>
+
+        <form id="login-form" class="stack-form">
+          <label class="field-label">
+            <span>Email</span>
+            <input type="email" name="email" required placeholder="alice@example.com" autocomplete="email" />
+          </label>
+          <label class="field-label">
+            <span>Password</span>
+            <input type="password" name="password" required minlength="6" placeholder="•••••••••••" autocomplete="current-password" />
+          </label>
+          <button type="submit" class="btn-primary-glow">Log in</button>
+        </form>
+
+        <p class="auth-switch">
+          New here? <button id="to-signup-btn" class="link-indigo" type="button">Create an account</button>
+        </p>
+      </div>
+
+      <!-- Signup Form -->
+      <div id="signup-box" class="auth-form-box hidden">
+        <h2>Create your account</h2>
+        <p class="auth-form-sub">It takes ten seconds. Then grab some seats.</p>
+
+        <form id="signup-form" class="stack-form">
+          <label class="field-label">
+            <span>Email</span>
+            <input type="email" name="email" required placeholder="you@example.com" autocomplete="email" />
+          </label>
+          <label class="field-label">
+            <span>Password</span>
+            <input type="password" name="password" required minlength="6" maxlength="128" placeholder="At least 6 characters" autocomplete="new-password" />
+          </label>
+          <button type="submit" class="btn-primary-glow">Create account</button>
+        </form>
+
+        <p class="auth-switch">
+          Already have an account? <button id="to-login-btn" class="link-indigo" type="button">Log in</button>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED DASHBOARD -->
+  <div id="dashboard-screen" class="dashboard-shell hidden">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+              <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
+              <circle cx="12" cy="12" r="2"/>
             </svg>
           </span>
-          <span class="brand-name">SeatSync</span>
-        </a>
+          <span class="brand-text">SeatLock</span>
+        </div>
 
-        <nav class="nav-links" aria-label="Primary">
-          <button class="nav-link active" data-nav="events" type="button">
-            Events <span class="chev">▾</span>
+        <nav class="side-nav" aria-label="Dashboard navigation">
+          <button class="side-nav-btn active" data-tab="events" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Events</span>
           </button>
-          <button class="nav-link" data-nav="organise" type="button">
-            Organise <span class="chev">▾</span>
-          </button>
-          <button class="nav-link" data-nav="my-bookings" type="button">
-            My Bookings
+
+          <button class="side-nav-btn" data-tab="my-bookings" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="8"/>
+              <path d="M12 8v4l2.5 2" stroke-linecap="round"/>
+            </svg>
+            <span>My bookings</span>
           </button>
         </nav>
 
-        <div class="nav-actions">
-          <button id="theme-toggle" class="icon-circle-btn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">
-            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <circle cx="12" cy="12" r="4"/>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-            </svg>
-          </button>
-
-          <div id="guest-actions" class="auth-buttons">
-            <button id="open-login-btn" class="btn btn-outline-pill" type="button">Login</button>
-            <button id="open-signup-btn" class="btn btn-lime-pill" type="button">Sign Up</button>
-          </div>
-
-          <div id="user-actions" class="auth-buttons hidden">
-            <span id="user-badge" class="user-pill"></span>
-            <button id="logout-btn" class="btn btn-outline-pill" type="button">Sign Out</button>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <div id="toast-container" class="toast-container" aria-live="polite"></div>
-
-    <!-- LANDING / EVENTS VIEW -->
-    <main id="view-events" class="main-wrap">
-      <!-- Hero Section -->
-      <section class="hero">
-        <div class="hero-backdrop" aria-hidden="true">
-          <img src="/images/hero-concert.jpg" alt="" class="hero-bg-img" />
-          <div class="hero-vignette"></div>
-        </div>
-
-        <div class="hero-grid">
-          <div class="hero-copy">
-            <div class="live-pill">
-              <span class="dot-green"></span>
-              <span>Live Events &bull; Real-Time Availability</span>
-            </div>
-
-            <h1 class="hero-title">
-              Good events<br />
-              don’t wait.<br />
-              <span class="lime-text">Neither should you.</span>
-            </h1>
-
-            <p class="hero-subtitle">
-              Find your next experience. Secure your seat<br class="hide-sm" />
-              before someone else does.
-            </p>
-
-            <form id="hero-search-form" class="search-bar">
-              <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="7"/>
-                <path d="m20 20-3.5-3.5" stroke-linecap="round"/>
-              </svg>
-              <input
-                id="search-input"
-                type="search"
-                placeholder="Search for concerts, workshops, events..."
-                autocomplete="off"
-              />
-              <button class="search-submit" type="submit" aria-label="Search events">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M5 12h14M13 6l6 6-6 6"/>
-                </svg>
-              </button>
-            </form>
-          </div>
-
-          <div class="hero-feature-wrap">
-            <article id="featured-card" class="featured-card">
-              <img src="/images/event-festival.jpg" alt="Music Festival 2026" class="featured-img" />
-              <div class="featured-overlay"></div>
-
-              <div class="featured-top">
-                <span class="tag-trending">🔥 Trending</span>
-                <span id="featured-seats-pill" class="tag-seats">
-                  <span class="dot-green"></span>
-                  <span id="featured-seats-text">342 seats left</span>
-                </span>
-              </div>
-
-              <div class="featured-center">
-                <div class="featured-script">Music<br />Festival</div>
-                <div class="featured-year">2026</div>
-              </div>
-
-              <div class="featured-bottom">
-                <div class="featured-meta">
-                  <span>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-                    <span id="featured-date">Dec 20, 2026</span>
-                  </span>
-                  <span>
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-6-5.4-6-10a6 6 0 1 1 12 0c0 4.6-6 10-6 10Z"/><circle cx="12" cy="11" r="2"/></svg>
-                    <span id="featured-venue">Bangalore</span>
-                  </span>
-                </div>
-                <button id="featured-cta-btn" class="circle-lime-btn" type="button" title="Reserve seats">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b0d12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M5 12h14M13 6l6 6-6 6"/>
-                  </svg>
-                </button>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Active Holds Drawer -->
-      <section id="active-holds-banner" class="holds-drawer hidden">
-        <div class="drawer-head">
-          <div>
-            <h2>Your Active Seat Holds</h2>
-            <p class="muted">Confirm before the 2-minute timer ends, or seats return to inventory automatically.</p>
-          </div>
-          <button id="refresh-holds-btn" class="btn btn-outline-pill btn-sm" type="button">Refresh</button>
-        </div>
-        <div id="active-holds-list" class="active-holds-grid"></div>
-      </section>
-
-      <!-- Bottom Split: The Seat Race + Upcoming Events -->
-      <section id="upcoming-events" class="showcase-split">
-        <!-- Left: The Seat Race -->
-        <aside class="seat-race-card">
-          <div class="race-head">
-            <div class="race-title-group">
-              <span class="pulse-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#bef227" stroke-width="2.2" stroke-linecap="round">
-                  <path d="M4 13v-2M8 16V8M12 19V5M16 15V9M20 13v-2"/>
-                </svg>
-              </span>
-              <div>
-                <h3>The Seat Race</h3>
-                <p>Live availability across all events</p>
-              </div>
-            </div>
-            <span class="live-status"><span class="dot-green"></span> Live</span>
-          </div>
-
-          <div class="race-metrics">
-            <div class="metric-item">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a855f7" stroke-width="1.8">
-                <path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V8Z"/>
-              </svg>
-              <div id="stat-total-seats" class="metric-num">0</div>
-              <div class="metric-lbl">Total Seats</div>
-            </div>
-            <div class="metric-item">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#bef227" stroke-width="1.8">
-                <circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.3c2.3.4 4.5 1.9 4.5 4.7"/>
-              </svg>
-              <div id="stat-booked" class="metric-num">0</div>
-              <div class="metric-lbl">Booked</div>
-            </div>
-            <div class="metric-item">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a3e635" stroke-width="1.8">
-                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/>
-              </svg>
-              <div id="stat-on-hold" class="metric-num">0</div>
-              <div class="metric-lbl">On Hold</div>
-            </div>
-          </div>
-
-          <div class="race-sparkline" aria-hidden="true">
-            <svg viewBox="0 0 360 90" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="limeGrad" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#bef227" stop-opacity="0.9"/>
-                  <stop offset="55%" stop-color="#a3e635" stop-opacity="0.7"/>
-                  <stop offset="100%" stop-color="#a855f7" stop-opacity="0.85"/>
-                </linearGradient>
-                <linearGradient id="purpleFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#9333ea" stop-opacity="0.32"/>
-                  <stop offset="100%" stop-color="#9333ea" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <path d="M0,74 C35,62 55,80 95,62 C135,44 160,64 205,42 C245,22 275,66 360,34 L360,90 L0,90 Z" fill="url(#purpleFill)"/>
-              <path d="M0,74 C35,62 55,80 95,62 C135,44 160,64 205,42 C245,22 275,66 360,34" fill="none" stroke="url(#limeGrad)" stroke-width="2.4"/>
-              <path d="M0,66 C45,82 85,54 135,68 C175,78 215,24 265,46 C305,64 330,44 360,52" fill="none" stroke="rgba(168,85,247,0.55)" stroke-width="1.6"/>
-            </svg>
-          </div>
-
-          <div class="race-footer">
-            <span>⚡ Every seat has a story. Don’t miss yours.</span>
-          </div>
-        </aside>
-
-        <!-- Right: Upcoming Events -->
-        <div class="upcoming-col">
-          <div class="upcoming-head">
-            <h2>Upcoming Events</h2>
-            <button id="view-all-btn" class="view-all-link" type="button">View All &rarr;</button>
-          </div>
-
-          <div id="events-grid" class="events-grid"></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- FULL-SCREEN LOGIN / SIGNUP VIEW -->
-    <main id="view-auth" class="auth-page hidden">
-      <div class="auth-bg" aria-hidden="true">
-        <img src="/images/hero-concert.jpg" alt="" class="auth-bg-img" />
-        <div class="auth-bg-vignette"></div>
-        <svg class="auth-waves" viewBox="0 0 1440 800" preserveAspectRatio="none">
-          <path d="M-40,260 C240,560 520,580 860,440 C1140,320 1300,260 1500,120" fill="none" stroke="rgba(190,242,39,0.55)" stroke-width="2.2"/>
-          <path d="M-40,620 C160,530 300,590 480,690 C700,810 1120,620 1500,660" fill="none" stroke="rgba(147,51,234,0.45)" stroke-width="2"/>
-        </svg>
-      </div>
-
-      <header class="auth-topbar">
-        <a href="/" id="auth-brand-home" class="brand">
-          <span class="brand-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
-              <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v2a2.5 2.5 0 0 0 0 5v2A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-2a2.5 2.5 0 0 0 0-5v-2Z" fill="#bef227"/>
-              <path d="M9.5 9v6M14.5 9v6" stroke="#0b0d12" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 2.5"/>
-            </svg>
-          </span>
-          <span class="brand-name">SeatSync</span>
-        </a>
-
-        <button id="back-to-home-btn" class="btn btn-outline-pill" type="button">
-          &larr; Back to Home
-        </button>
-      </header>
-
-      <div class="auth-stage">
-        <!-- Left Story / Value Props -->
-        <section class="auth-left">
-          <div class="eyebrow-row">
-            <span>THE LAST SEAT EXPERIENCE</span>
-            <span class="eyebrow-line"></span>
-          </div>
-
-          <h1 id="auth-hero-heading" class="auth-hero-title">
-            Welcome <span class="lime-text">Back!</span>
-          </h1>
-
-          <p id="auth-hero-sub" class="auth-hero-sub">
-            Sign in to continue your journey to unforgettable events.
+        <div class="info-box">
+          <div class="info-title">How holds work</div>
+          <p class="info-text">
+            Holding reserves seats for 2 minutes. Confirm before the ring runs out, or the seats go back.
           </p>
-
-          <div class="trust-bar">
-            <div class="trust-item">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linejoin="round">
-                <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>
-              </svg>
-              <span>Real-Time<br />Availability</span>
-            </div>
-            <div class="trust-item">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3 5 6v6c0 4.6 3 8.4 7 9.5 4-1.1 7-4.9 7-9.5V6l-7-3Z"/>
-                <path d="m9.5 12 1.8 1.8 3.4-3.6"/>
-              </svg>
-              <span>Secure<br />Bookings</span>
-            </div>
-            <div class="trust-item">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#bef227" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="9" r="3"/>
-                <path d="M6.5 19c.6-2.7 2.8-4.5 5.5-4.5s4.9 1.8 5.5 4.5"/>
-                <circle cx="6" cy="11" r="2"/>
-                <circle cx="18" cy="11" r="2"/>
-              </svg>
-              <span>Fair &amp; Reliable</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Right Auth Card -->
-        <section class="auth-right">
-          <div class="auth-glass-card">
-            <div class="auth-card-icon" aria-hidden="true">
-              <svg viewBox="0 0 36 36" width="38" height="38" fill="none">
-                <g transform="rotate(-35 18 18)">
-                  <rect x="6" y="10" width="24" height="15" rx="3.5" fill="#bef227"/>
-                  <circle cx="18" cy="17.5" r="3" fill="#0b0d12"/>
-                </g>
-                <path d="M29 6v4M27 8h4" stroke="#bef227" stroke-width="1.8" stroke-linecap="round"/>
-              </svg>
-            </div>
-
-            <h2 id="auth-card-title" class="auth-card-title">
-              Login to <span class="lime-text">SeatSync</span>
-            </h2>
-            <p id="auth-card-sub" class="auth-card-sub">
-              Enter your credentials to access your account
-            </p>
-
-            <!-- Login Form -->
-            <form id="login-form" class="auth-form">
-              <div class="pill-field">
-                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="3" y="5" width="18" height="14" rx="2"/>
-                  <path d="m4 7 8 6 8-6"/>
-                </svg>
-                <input id="login-email" type="email" name="email" required placeholder="Email Address" autocomplete="email" />
-              </div>
-
-              <div class="pill-field">
-                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="5" y="11" width="14" height="9" rx="2"/>
-                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
-                </svg>
-                <input id="login-password" type="password" name="password" required minlength="6" placeholder="Password" autocomplete="current-password" />
-                <button class="eye-toggle" type="button" data-toggle-pw="login-password" aria-label="Toggle password visibility">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z"/>
-                    <circle cx="12" cy="12" r="2.5"/>
-                  </svg>
-                </button>
-              </div>
-
-              <div class="auth-options-row">
-                <label class="remember-label">
-                  <input id="remember-me" type="checkbox" checked />
-                  <span>Remember me</span>
-                </label>
-                <button id="forgot-pw-btn" class="link-lime" type="button">Forgot password?</button>
-              </div>
-
-              <button type="submit" class="btn btn-lime-pill btn-full auth-submit-btn">
-                Login &rarr;
-              </button>
-            </form>
-
-            <!-- Sign Up Form -->
-            <form id="signup-form" class="auth-form hidden">
-              <div class="pill-field">
-                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <circle cx="12" cy="8" r="4"/>
-                  <path d="M5 20c.8-3.4 3.6-5.5 7-5.5s6.2 2.1 7 5.5"/>
-                </svg>
-                <input type="text" name="name" required minlength="2" maxlength="80" placeholder="Full Name" autocomplete="name" />
-              </div>
-
-              <div class="pill-field">
-                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="3" y="5" width="18" height="14" rx="2"/>
-                  <path d="m4 7 8 6 8-6"/>
-                </svg>
-                <input type="email" name="email" required placeholder="Email Address" autocomplete="email" />
-              </div>
-
-              <div class="pill-field">
-                <svg class="field-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                  <rect x="5" y="11" width="14" height="9" rx="2"/>
-                  <path d="M8 11V7a4 4 0 1 1 8 0v4"/>
-                </svg>
-                <input id="signup-password" type="password" name="password" required minlength="6" maxlength="128" placeholder="Password (min 6 characters)" autocomplete="new-password" />
-                <button class="eye-toggle" type="button" data-toggle-pw="signup-password" aria-label="Toggle password visibility">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
-                    <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6Z"/>
-                    <circle cx="12" cy="12" r="2.5"/>
-                  </svg>
-                </button>
-              </div>
-
-              <button type="submit" class="btn btn-lime-pill btn-full auth-submit-btn">
-                Create Account &rarr;
-              </button>
-            </form>
-
-            <div class="auth-switch-foot">
-              <span id="auth-switch-text">Don’t have an account?</span>
-              <button id="auth-switch-btn" class="link-lime" type="button">Sign up</button>
-            </div>
-          </div>
-
-          <div class="auth-handwritten" aria-hidden="true">
-            See you<br />at the event!
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <!-- ORGANISE / CREATE EVENT VIEW -->
-    <main id="view-organise" class="subpage hidden">
-      <div class="subpage-head">
-        <div>
-          <h2>Organise an Event</h2>
-          <p class="muted">Publish a limited-capacity event. SeatSync prevents overselling at the database layer.</p>
         </div>
-        <button class="btn btn-outline-pill btn-sm" data-nav="events" type="button">&larr; Back to Events</button>
       </div>
 
-      <section class="glass-panel form-panel">
-        <form id="create-event-form" class="form">
-          <label>
-            Event name *
-            <input type="text" name="name" required minlength="2" maxlength="120" placeholder="Midnight Synthwave Live" />
-          </label>
-          <div class="form-row">
-            <label>
-              Venue / City
-              <input type="text" name="venue" maxlength="120" placeholder="Bangalore" />
-            </label>
-            <label>
-              Date &amp; time
-              <input type="datetime-local" name="startsAt" />
-            </label>
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <span id="sidebar-avatar" class="avatar-circle">AL</span>
+          <span id="sidebar-email" class="sidebar-email" title="">alice@example.com</span>
+        </div>
+        <button id="logout-btn" class="logout-link" type="button">Log out</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-panel">
+      <!-- EVENTS TAB -->
+      <section id="tab-events" class="tab-section">
+        <header class="panel-header">
+          <div class="panel-title-row">
+            <h1>Events</h1>
+            <span class="live-status">
+              <span class="live-dot"></span>
+              Live &middot; refreshes every 3s
+            </span>
           </div>
-          <label>
-            Fixed seat capacity *
-            <input type="number" name="capacity" required min="1" max="100000" step="1" value="50" />
-          </label>
-          <label>
-            Description
-            <textarea name="description" rows="3" maxlength="500" placeholder="Tell attendees what to expect."></textarea>
-          </label>
-          <button type="submit" class="btn btn-lime-pill">Publish Event</button>
-        </form>
+          <button id="toggle-create-btn" class="btn-create-event" type="button">+ Create event</button>
+        </header>
+
+        <!-- 4 KPI Stat Cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Seats available now</div>
+            <div id="kpi-available" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Events</div>
+            <div id="kpi-events" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Seats on hold</div>
+            <div id="kpi-holds" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Sold out</div>
+            <div id="kpi-soldout" class="kpi-value">0</div>
+          </div>
+        </div>
+
+        <!-- Inline New Event Drawer -->
+        <section id="new-event-drawer" class="new-event-card hidden">
+          <div class="new-event-title">New event</div>
+          <form id="create-event-form" class="new-event-form">
+            <label class="ne-name-field">
+              <span>Name</span>
+              <input type="text" name="name" required minlength="2" maxlength="120" placeholder="Diwali Music Fest" />
+            </label>
+            <label class="ne-seats-field">
+              <span>Seats</span>
+              <input type="number" name="capacity" required min="1" max="100000" step="1" value="250" />
+            </label>
+            <button type="submit" class="btn-emerald">Create</button>
+          </form>
+        </section>
+
+        <!-- Active Holds Quick Bar (if user has any active holds) -->
+        <section id="active-holds-strip" class="active-holds-strip hidden">
+          <div class="strip-head">
+            <span>Your active holds</span>
+            <span class="muted">Confirm before timer expires</span>
+          </div>
+          <div id="active-holds-cards" class="active-holds-row"></div>
+        </section>
+
+        <!-- All Events Grid -->
+        <div class="section-subhead">
+          <h2>All events</h2>
+          <span id="hold-ttl-note" class="muted">Holds last 2 minutes</span>
+        </div>
+
+        <div id="events-grid" class="events-grid"></div>
       </section>
-    </main>
 
-    <!-- MY BOOKINGS VIEW -->
-    <main id="view-my-bookings" class="subpage hidden">
-      <div class="subpage-head">
-        <div>
-          <h2>My Holds &amp; Bookings</h2>
-          <p class="muted">Only your own holds and bookings are accessible and enforced server-side.</p>
-        </div>
-        <div class="actions-row">
-          <button id="my-refresh-btn" class="btn btn-outline-pill btn-sm" type="button">Refresh</button>
-          <button class="btn btn-outline-pill btn-sm" data-nav="events" type="button">&larr; Back to Events</button>
-        </div>
-      </div>
+      <!-- MY BOOKINGS TAB -->
+      <section id="tab-my-bookings" class="tab-section hidden">
+        <header class="panel-header">
+          <div class="panel-title-row">
+            <h1>My bookings</h1>
+            <span class="live-status">
+              <span class="live-dot"></span>
+              Live &middot; refreshes every 3s
+            </span>
+          </div>
+          <button id="back-to-events-btn" class="btn-secondary-pill" type="button">&larr; Back to events</button>
+        </header>
 
-      <div class="split-columns">
-        <section class="glass-panel">
-          <h3>My Bookings</h3>
-          <div id="my-bookings-list" class="stack-list"></div>
-        </section>
-        <section class="glass-panel">
-          <h3>My Hold History</h3>
-          <div id="my-holds-list" class="stack-list"></div>
-        </section>
-      </div>
+        <div class="my-columns">
+          <div class="my-panel">
+            <div class="my-panel-head">
+              <h3>Confirmed &amp; past bookings</h3>
+            </div>
+            <div id="my-bookings-list" class="my-list"></div>
+          </div>
+
+          <div class="my-panel">
+            <div class="my-panel-head">
+              <h3>Your holds</h3>
+            </div>
+            <div id="my-holds-list" class="my-list"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
