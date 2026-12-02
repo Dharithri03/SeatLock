@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 # SeatLock — Limited-Capacity Event Booking Backend & App
 
 SeatLock is a limited-capacity ticket & seat reservation system built with **Node.js + TypeScript + Express** and **PostgreSQL** (with built-in **SQLite** support via `node:sqlite` for zero-config local runs and tests).
@@ -131,3 +132,6 @@ What the test suite verifies:
 =======
 # snovasys
 >>>>>>> 707b69e00b4a3175a84327805ed36e2b84d04e64
+=======
+# SeatLock
+>>>>>>> 95151a739fa4ab4cd41939241a4f35d2c32ccfd8
