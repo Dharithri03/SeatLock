@@ -154,11 +154,14 @@
           </button>
 
           <button class="side-nav-btn" data-tab="my-bookings" type="button">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="8"/>
-              <path d="M12 8v4l2.5 2" stroke-linecap="round"/>
-            </svg>
-            <span>My bookings</span>
+            <span class="side-nav-label">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="8"/>
+                <path d="M12 8v4l2.5 2" stroke-linecap="round"/>
+              </svg>
+              <span>My bookings</span>
+            </span>
+            <span id="sidebar-holds-badge" class="nav-count-badge hidden">0</span>
           </button>
         </nav>
 
@@ -255,25 +258,35 @@
             <h1>My bookings</h1>
             <span class="live-status">
               <span class="live-dot"></span>
-              Live &middot; refreshes every 3s
+              Times use the server clock
             </span>
           </div>
-          <button id="back-to-events-btn" class="btn-secondary-pill" type="button">&larr; Back to events</button>
         </header>
 
-        <div class="my-columns">
-          <div class="my-panel">
-            <div class="my-panel-head">
-              <h3>Confirmed &amp; past bookings</h3>
-            </div>
-            <div id="my-bookings-list" class="my-list"></div>
-          </div>
+        <div class="section-subhead">
+          <h2>Holds</h2>
+          <span class="muted">Confirm before the timer ends</span>
+        </div>
+        <div id="my-holds-list" class="holds-grid"></div>
 
-          <div class="my-panel">
-            <div class="my-panel-head">
-              <h3>Your holds</h3>
-            </div>
-            <div id="my-holds-list" class="my-list"></div>
+        <div class="section-subhead bookings-subhead">
+          <h2>Bookings</h2>
+        </div>
+        <div class="bookings-table-card">
+          <div class="table-scroll">
+            <table class="bookings-table">
+              <thead>
+                <tr>
+                  <th>EVENT</th>
+                  <th>SEATS</th>
+                  <th>STATUS</th>
+                  <th>BOOKING</th>
+                  <th>BOOKED</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="my-bookings-list"></tbody>
+            </table>
           </div>
         </div>
       </section>

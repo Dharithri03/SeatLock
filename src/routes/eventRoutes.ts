@@ -17,7 +17,11 @@ export function createEventRouter(bookingService: BookingService): Router {
     '/',
     asyncHandler(async (_req, res) => {
       const events = await bookingService.listEvents();
-      res.status(200).json({ events, holdTtlSeconds: bookingService.holdTtlSeconds });
+      res.status(200).json({
+        events,
+        holdTtlSeconds: bookingService.holdTtlSeconds,
+        serverTime: new Date().toISOString(),
+      });
     }),
   );
 

@@ -41,7 +41,10 @@ export function createMyRouter(bookingService: BookingService): Router {
       if (!userId) throw AppError.unauthorized();
 
       const activity = await bookingService.listUserActivity(userId);
-      res.status(200).json(activity);
+      res.status(200).json({
+        ...activity,
+        serverTime: new Date().toISOString(),
+      });
     }),
   );
 

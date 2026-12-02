@@ -4,6 +4,7 @@ const state = {
   holds: [],
   bookings: [],
   holdTtlSeconds: 120,
+  clockOffsetMs: 0,
   activeTab: 'events',
   quantities: {},
   idempotencyKeys: loadStoredKeys(),
@@ -74,6 +75,18 @@ async function api(path, options = {}) {
   return data;
 }
 
+function serverNowMs() {
+  return Date.now() + state.clockOffsetMs;
+}
+
+function syncServerClock(serverTimeIso) {
+  if (!serverTimeIso) return;
+  const parsed = Date.parse(serverTimeIso);
+  if (!Number.isNaN(parsed)) {
+    state.clockOffsetMs = parsed - Date.now();
+  }
+}
+
 function getMonogram(name) {
   const words = String(name || '')
     .replace(/[^a-zA-Z0-9\s]/g, ' ')
@@ -86,38 +99,81 @@ function getMonogram(name) {
   return (words[0] || 'EV').slice(0, 2).toUpperCase();
 }
 
+function getEventGradClass(eventId) {
+  const idx = state.events.findIndex((e) => e.id === eventId);
+  const safeIdx = idx >= 0 ? idx : 0;
+  return `grad-${safeIdx % 6}`;
+}
+
 function getEmailInitials(email) {
   const local = String(email || 'SL').split('@')[0] || 'SL';
   return local.slice(0, 2).toUpperCase();
 }
 
+function formatBookedAt(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 function formatRemaining(expiresAtIso) {
-  const ms = new Date(expiresAtIso).getTime() - Date.now();
-  if (ms <= 0) return { text: '00:00', ratio: 0 };
+  const ms = new Date(expiresAtIso).getTime() - serverNowMs();
+  if (ms <= 0) return { text: '0:00', ratio: 0, totalSec: 0 };
   const totalSec = Math.ceil(ms / 1000);
   const mins = Math.floor(totalSec / 60);
   const secs = totalSec % 60;
   const ratio = Math.max(0, Math.min(1, ms / (state.holdTtlSeconds * 1000)));
   return {
-    text: `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+    text: `${mins}:${String(secs).padStart(2, '0')}`,
     ratio,
+    totalSec,
   };
 }
 
 function ringMarkup(expiresAtIso) {
-  const { text, ratio } = formatRemaining(expiresAtIso);
+  const { text, ratio, totalSec } = formatRemaining(expiresAtIso);
   const r = 10;
   const circ = 2 * Math.PI * r;
   const offset = circ * (1 - ratio);
+  const color = totalSec <= 20 ? '#ef4444' : '#f59e0b';
   return `
     <span class="ring-wrap" data-expires-at="${escapeHtml(expiresAtIso)}">
       <svg class="ring-svg" width="24" height="24" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="${r}" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2.5"/>
-        <circle class="ring-progress" cx="12" cy="12" r="${r}" fill="none" stroke="#f59e0b" stroke-width="2.5"
+        <circle class="ring-progress" cx="12" cy="12" r="${r}" fill="none" stroke="${color}" stroke-width="2.5"
           stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" stroke-linecap="round"/>
       </svg>
       <span class="countdown-text">${text}</span>
     </span>
+  `;
+}
+
+function bigRingMarkup(expiresAtIso) {
+  const { text, ratio, totalSec } = formatRemaining(expiresAtIso);
+  const r = 26;
+  const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - ratio);
+  const isUrgent = totalSec <= 20;
+  const strokeColor = isUrgent ? '#ef4444' : '#eab308';
+  return `
+    <div class="big-ring-wrap" data-big-expires="${escapeHtml(expiresAtIso)}">
+      <svg class="big-ring-svg" width="62" height="62" viewBox="0 0 62 62">
+        <circle cx="31" cy="31" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+        <circle class="big-ring-progress" cx="31" cy="31" r="${r}" fill="none" stroke="${strokeColor}" stroke-width="4"
+          stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" stroke-linecap="round"/>
+      </svg>
+      <div class="big-ring-center">
+        <span class="big-ring-time ${isUrgent ? 'urgent' : ''}">${text}</span>
+        <span class="big-ring-sub">left</span>
+      </div>
+    </div>
   `;
 }
 
@@ -149,6 +205,15 @@ function renderScreen() {
   }
 }
 
+function renderSidebarBadge() {
+  const activeCount = state.holds.filter(
+    (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > serverNowMs(),
+  ).length;
+  const badge = document.getElementById('sidebar-holds-badge');
+  badge.textContent = String(activeCount);
+  badge.classList.toggle('hidden', activeCount === 0);
+}
+
 function renderKpis() {
   const totalAvailable = state.events.reduce((s, e) => s + e.available, 0);
   const totalOnHold = state.events.reduce((s, e) => s + e.active_holds, 0);
@@ -169,7 +234,7 @@ function renderActiveHoldsStrip() {
   const strip = document.getElementById('active-holds-strip');
   const container = document.getElementById('active-holds-cards');
   const active = state.holds.filter(
-    (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now(),
+    (h) => h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > serverNowMs(),
   );
 
   if (active.length === 0) {
@@ -191,7 +256,7 @@ function renderActiveHoldsStrip() {
           <div class="mono">Idempotency-Key: ${escapeHtml(idemKey)}</div>
           <div class="btn-row">
             <button class="btn-sm-emerald" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm booking</button>
-            <button class="btn-sm-danger" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Cancel hold</button>
+            <button class="btn-sm-danger" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Release</button>
           </div>
         </div>
       `;
@@ -292,69 +357,96 @@ function renderEvents() {
 }
 
 function renderMyBookings() {
-  const bookingsEl = document.getElementById('my-bookings-list');
   const holdsEl = document.getElementById('my-holds-list');
+  const bookingsEl = document.getElementById('my-bookings-list');
 
-  if (state.bookings.length === 0) {
-    bookingsEl.innerHTML = '<p class="muted">No bookings yet. Hold seats on an event and confirm them.</p>';
+  if (state.holds.length === 0) {
+    holdsEl.innerHTML =
+      '<div class="hold-tile"><p class="muted">You have not placed any holds yet.</p></div>';
   } else {
-    bookingsEl.innerHTML = state.bookings
-      .map((b) => {
-        const isConfirmed = b.status === 'CONFIRMED';
+    holdsEl.innerHTML = state.holds
+      .map((h) => {
+        const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > serverNowMs();
+        const seatText = `${h.quantity} seat${h.quantity === 1 ? '' : 's'}`;
+
+        if (isActive) {
+          return `
+            <article class="hold-tile is-active">
+              <div class="hold-tile-main">
+                ${bigRingMarkup(h.expires_at)}
+                <div class="hold-tile-info">
+                  <div class="hold-tile-title">${escapeHtml(h.event_name)}</div>
+                  <div class="hold-tile-meta">
+                    <span class="status-tag st-active">Held</span>
+                    <span>${seatText}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="hold-tile-actions">
+                <button class="btn-confirm-glow" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm booking</button>
+                <button class="btn-release-outline" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Release</button>
+              </div>
+            </article>
+          `;
+        }
+
+        const label =
+          h.status === 'CONFIRMED'
+            ? 'Confirmed'
+            : h.status === 'CANCELLED'
+              ? 'Cancelled'
+              : 'Expired';
+        const ringGlyph = h.status === 'CONFIRMED' ? '✓' : '&minus;';
+
         return `
-          <div class="hold-item-card">
-            <div class="hold-top-row">
-              <strong>${escapeHtml(b.event_name)}</strong>
-              <span class="status-tag st-${escapeHtml(b.status.toLowerCase())}">${escapeHtml(b.status)}</span>
+          <article class="hold-tile">
+            <div class="hold-tile-main">
+              <div class="dashed-circle">${ringGlyph}</div>
+              <div class="hold-tile-info">
+                <div class="hold-tile-title">${escapeHtml(h.event_name)}</div>
+                <div class="hold-tile-meta">
+                  <span class="status-tag st-${escapeHtml(h.status.toLowerCase())}">${label}</span>
+                  <span>${seatText}</span>
+                </div>
+              </div>
             </div>
-            <div class="muted">${b.quantity} seat${b.quantity === 1 ? '' : 's'}</div>
-            <div class="mono">Booking: ${escapeHtml(b.id)}</div>
-            <div class="mono">Idempotency-Key: ${escapeHtml(b.idempotency_key)}</div>
-            <div class="btn-row">
-              ${
-                isConfirmed
-                  ? `<button class="btn-sm-danger" data-action="cancel-booking" data-id="${escapeHtml(b.id)}">Cancel booking</button>`
-                  : ''
-              }
-              <button class="btn-sm-ghost" data-action="replay-confirm" data-hold-id="${escapeHtml(b.hold_id)}" data-key="${escapeHtml(b.idempotency_key)}">
-                Retry confirm (G3)
-              </button>
-            </div>
-          </div>
+          </article>
         `;
       })
       .join('');
   }
 
-  if (state.holds.length === 0) {
-    holdsEl.innerHTML = '<p class="muted">You have not placed any holds yet.</p>';
+  if (state.bookings.length === 0) {
+    bookingsEl.innerHTML =
+      '<tr><td colspan="6" class="muted">No bookings yet. Hold seats on an event and confirm them.</td></tr>';
   } else {
-    holdsEl.innerHTML = state.holds
-      .map((h) => {
-        const isActive = h.status === 'ACTIVE' && new Date(h.expires_at).getTime() > Date.now();
+    bookingsEl.innerHTML = state.bookings
+      .map((b) => {
+        const isConfirmed = b.status === 'CONFIRMED';
+        const gradClass = getEventGradClass(b.event_id);
+        const shortId = `#${String(b.id).replace(/-/g, '').slice(0, 8)}`;
+        const statusLabel = isConfirmed ? 'Confirmed' : 'Cancelled';
+
         return `
-          <div class="hold-item-card">
-            <div class="hold-top-row">
-              <strong>${escapeHtml(h.event_name)}</strong>
-              ${
-                isActive
-                  ? ringMarkup(h.expires_at)
-                  : `<span class="status-tag st-${escapeHtml(h.status.toLowerCase())}">${escapeHtml(h.status)}</span>`
-              }
-            </div>
-            <div class="muted">${h.quantity} seat${h.quantity === 1 ? '' : 's'}</div>
-            <div class="mono">Hold: ${escapeHtml(h.id)}</div>
-            ${
-              isActive
-                ? `
-              <div class="btn-row">
-                <button class="btn-sm-emerald" data-action="confirm-hold" data-id="${escapeHtml(h.id)}">Confirm</button>
-                <button class="btn-sm-danger" data-action="cancel-hold" data-id="${escapeHtml(h.id)}">Cancel hold</button>
+          <tr>
+            <td>
+              <div class="tbl-event-cell">
+                <span class="event-square-icon ${gradClass}" aria-hidden="true"></span>
+                <span>${escapeHtml(b.event_name)}</span>
               </div>
-            `
-                : ''
-            }
-          </div>
+            </td>
+            <td>${b.quantity}</td>
+            <td><span class="status-tag st-${escapeHtml(b.status.toLowerCase())}">${statusLabel}</span></td>
+            <td class="tbl-booking-id" title="${escapeHtml(b.id)}">${escapeHtml(shortId)}</td>
+            <td class="tbl-booked-at">${escapeHtml(formatBookedAt(b.created_at))}</td>
+            <td class="tbl-action-cell">
+              ${
+                isConfirmed
+                  ? `<button class="btn-table-cancel" data-action="cancel-booking" data-id="${escapeHtml(b.id)}">Cancel</button>`
+                  : ''
+              }
+            </td>
+          </tr>
         `;
       })
       .join('');
@@ -367,11 +459,13 @@ async function refreshAllData() {
   refreshing = true;
   try {
     const [eventsData, myData] = await Promise.all([api('/api/events'), api('/api/my/bookings')]);
+    syncServerClock(myData.serverTime || eventsData.serverTime);
     state.events = eventsData.events || [];
     state.holdTtlSeconds = eventsData.holdTtlSeconds || 120;
     state.holds = myData.holds || [];
     state.bookings = myData.bookings || [];
 
+    renderSidebarBadge();
     renderKpis();
     renderActiveHoldsStrip();
     renderEvents();
@@ -388,9 +482,9 @@ async function handleConfirmHold(holdId, explicitKey) {
     headers: { 'Idempotency-Key': idempotencyKey },
   });
   if (res.idempotentReplay) {
-    showToast(`Idempotent replay: returned booking ${res.booking.id.slice(0, 8)}...`);
+    showToast('Booked! Existing booking returned (idempotent replay)');
   } else {
-    showToast(`Booking confirmed (${res.booking.quantity} seat${res.booking.quantity === 1 ? '' : 's'})`);
+    showToast('Booked! Your seats are confirmed');
   }
   await refreshAllData();
 }
@@ -467,8 +561,6 @@ function wireEvents() {
     btn.addEventListener('click', () => setTab(btn.dataset.tab));
   });
 
-  document.getElementById('back-to-events-btn').addEventListener('click', () => setTab('events'));
-
   document.getElementById('toggle-create-btn').addEventListener('click', () => {
     document.getElementById('new-event-drawer').classList.toggle('hidden');
   });
@@ -533,20 +625,18 @@ function wireEvents() {
         });
         getOrCreateIdempotencyKey(res.hold.id);
         state.quantities[eventId] = 1;
-        showToast(`Held ${quantity} seat${quantity === 1 ? '' : 's'} for ${state.holdTtlSeconds}s`);
+        showToast(`Held ${quantity} seat${quantity === 1 ? '' : 's'} for 2 minutes`);
         await refreshAllData();
       } else if (action === 'confirm-hold') {
         await handleConfirmHold(actionBtn.dataset.id);
       } else if (action === 'cancel-hold') {
         await api(`/api/holds/${encodeURIComponent(actionBtn.dataset.id)}/cancel`, { method: 'POST' });
-        showToast('Hold cancelled — seats returned');
+        showToast('Hold released — seats returned to inventory');
         await refreshAllData();
       } else if (action === 'cancel-booking') {
         await api(`/api/bookings/${encodeURIComponent(actionBtn.dataset.id)}/cancel`, { method: 'POST' });
-        showToast('Booking cancelled — seats returned');
+        showToast('Booking cancelled — seats returned to inventory');
         await refreshAllData();
-      } else if (action === 'replay-confirm') {
-        await handleConfirmHold(actionBtn.dataset.holdId, actionBtn.dataset.key);
       }
     } catch (err) {
       showToast(err.message.toLowerCase(), 'err');
@@ -556,25 +646,46 @@ function wireEvents() {
     }
   });
 
-  // Smooth 1s countdown rings
+  // Smooth 1s countdown rings using server clock
   setInterval(() => {
     if (!state.user) return;
     let expiredJustNow = false;
-    const circ = 2 * Math.PI * 10;
+
+    const smallCirc = 2 * Math.PI * 10;
     document.querySelectorAll('.ring-wrap[data-expires-at]').forEach((wrap) => {
-      const { text, ratio } = formatRemaining(wrap.dataset.expiresAt);
+      const { text, ratio, totalSec } = formatRemaining(wrap.dataset.expiresAt);
       const textEl = wrap.querySelector('.countdown-text');
       const circleEl = wrap.querySelector('.ring-progress');
       if (textEl) textEl.textContent = text;
-      if (circleEl) circleEl.setAttribute('stroke-dashoffset', (circ * (1 - ratio)).toFixed(2));
-      if (text === '00:00') expiredJustNow = true;
+      if (circleEl) {
+        circleEl.setAttribute('stroke-dashoffset', (smallCirc * (1 - ratio)).toFixed(2));
+        circleEl.setAttribute('stroke', totalSec <= 20 ? '#ef4444' : '#f59e0b');
+      }
+      if (text === '0:00') expiredJustNow = true;
     });
+
+    const bigCirc = 2 * Math.PI * 26;
+    document.querySelectorAll('.big-ring-wrap[data-big-expires]').forEach((wrap) => {
+      const { text, ratio, totalSec } = formatRemaining(wrap.dataset.bigExpires);
+      const timeEl = wrap.querySelector('.big-ring-time');
+      const circleEl = wrap.querySelector('.big-ring-progress');
+      if (timeEl) {
+        timeEl.textContent = text;
+        timeEl.classList.toggle('urgent', totalSec <= 20);
+      }
+      if (circleEl) {
+        circleEl.setAttribute('stroke-dashoffset', (bigCirc * (1 - ratio)).toFixed(2));
+        circleEl.setAttribute('stroke', totalSec <= 20 ? '#ef4444' : '#eab308');
+      }
+      if (text === '0:00') expiredJustNow = true;
+    });
+
     if (expiredJustNow) {
       refreshAllData().catch(() => {});
     }
   }, 1000);
 
-  // Live 3s auto-refresh matching "Live · refreshes every 3s"
+  // Live 3s auto-refresh
   setInterval(() => {
     if (state.user && !document.hidden) {
       refreshAllData().catch(() => {});
